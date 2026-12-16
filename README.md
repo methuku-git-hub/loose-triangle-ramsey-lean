@@ -2,26 +2,32 @@
 
 This repository contains a Lean 4 and Mathlib formalization of the main results
 of *Ramsey numbers of loose triangles versus cliques*, by Ayush Basu,
-Abhishek Dhawan and Abhishek Methuku. The Ramsey bounds are
-`LooseRamsey.ramsey_upper` and `LooseRamsey.ramsey_lower`. The project also
-proves `LooseRamsey.independence_bound` and `LooseRamsey.degree_bound`.
+Abhishek Dhawan and Abhishek Methuku.
 
-## The mathematical statement
+## Paper abstract
 
-An $r$-uniform loose triangle $C_3$ consists of three edges that intersect
-pairwise in exactly one vertex and have no vertex common to all three.
+An $r$-uniform loose triangle $C_3$ consists of three edges that intersect pairwise in exactly one vertex and have no vertex common to all three.
+For graphs, this is the usual triangle, and the Ramsey number $R(C_3,K_t)$ has order of magnitude $t^2/\log t$ by celebrated results of Ajtai, Komlós, and Szemerédi and of Kim.
+
+Kostochka, Mubayi, and Verstraëte proved that $R(C_3,K_t^{(r)})=O_r(t^{3/2})$ for every fixed $r\ge3$ and showed that this bound is sharp up to a logarithmic factor.
+Motivated by the logarithmic saving in the graph case, they conjectured in 2013 that the upper bound could be improved to $o(t^{3/2})$.
+This conjecture has since received significant attention and has been reiterated in several papers.
+We determine the order of magnitude of this Ramsey number by showing that, for every fixed $r\ge3$,
+
+$$
+R(C_3,K_t^{(r)})=\Theta_r\left(\frac{t^{3/2}}{\sqrt{\log t}}\right).
+$$
+
+## The mathematical statements
+
 Write $K_t^{(r)}$ for the complete $r$-uniform hypergraph on $t$ vertices.
 The Ramsey number $R(C_3,K_t^{(r)})$ is the least $n$ such that every
 red/blue coloring of the $r$-subsets of an $n$-element set contains a red
 loose triangle or a blue copy of $K_t^{(r)}$.
-
-**Theorem.** For every fixed integer $r\ge 3$,
-
-$$R(C_3,K_t^{(r)})=O_r\left(\frac{t^{3/2}}{\sqrt{\log t}}\right).$$
-
-For $r=3$ we give a matching lower bound. Thus
-
-$$R(C_3,K_t^{(3)})=\Theta\left(\frac{t^{3/2}}{\sqrt{\log t}}\right).$$
+The [upper bound](Solution.lean#L19) and [lower bound](Solution.lean#L60)
+hold for every fixed $r\ge3$. The supplementary theorem
+[`all_uniformities`](StatementReview.lean#L195) gives the two bounds
+directly for this least integer.
 
 An independent set is a set of vertices containing no edge. Write $\alpha(H)$
 for the largest size of such a set in $H$. We also prove the following bounds
@@ -54,8 +60,21 @@ theorem ramsey_upper (r : ℕ) (r3 : 3 ≤ r) :
           ∃ S : Finset (Fin n), S.card = t ∧ Indept H S := ramsey r r3
 ```
 
-For the [lower bound](Solution.lean#L45), the same 3-graph satisfies a stronger
-exclusion [`Strong H`](Challenge.lean#L39). Whenever three distinct vertices
+The [lower bound for all uniformities](Solution.lean#L60) gives a finite
+$r$-graph with no loose triangle and no independent $t$-set. Both the positive
+constant and the threshold for $t$ depend only on $r$.
+
+```lean
+theorem ramsey_lower_all (r : ℕ) (r3 : 3 ≤ r) :
+    ∃ c : ℝ, 0 < c ∧ ∃ t₀ : ℕ, ∀ t : ℕ, t₀ ≤ t →
+      ∃ (V : Type) (_ : Fintype V) (_ : DecidableEq V),
+        c * ((t:ℝ) * √t / √(log t)) ≤ Fintype.card V ∧
+        ∃ H : Family V, (∀ e ∈ H, e.card = r) ∧ Free H ∧
+          ∀ S : Finset V, S.card = t → ¬ Indept H S := Higher.all_r r r3
+```
+
+For $r=3$ the [separate construction](Solution.lean#L45) gives the explicit
+constant $2^{-19}$ and satisfies a stronger exclusion [`Strong H`](Challenge.lean#L39). Whenever three distinct vertices
 $x,y,z$ have their pairs $xy,yz,zx$ in edges $e,f,g$, respectively, at least
 one of $x,y,z$ belongs to all three edges.
 
@@ -80,9 +99,9 @@ edge once at each of its three vertices.
 
 ### Proof entry points
 
-[`Challenge.lean`](Challenge.lean) states the four targets independently,
+[`Challenge.lean`](Challenge.lean) states the five targets independently,
 with one intentional `sorry` per target. [`Solution.lean`](Solution.lean)
-imports the proofs and supplies all four declarations. Comparator checks
+imports the proofs and supplies all five declarations. Comparator checks
 the statements and solutions in separate environments.
 
 * [`Structure.lean`](LooseRamsey/Structure.lean#L178) compresses the
@@ -99,32 +118,38 @@ the statements and solutions in separate environments.
   a finite field and proves that the construction works for every sufficiently
   large target. [`Bridge.lean`](LooseRamsey/Bridge.lean#L42) translates it
   into a finite family of triples and proves both triangle exclusions.
+* [`Blocks.lean`](LooseRamsey/Blocks.lean) and
+  [`Residues.lean`](LooseRamsey/Residues.lean#L149) construct the edges
+  inside each block of a fiber. [`Labels.lean`](LooseRamsey/Labels.lean)
+  gives the labels used on each line.
+* [`Arrangement.lean`](LooseRamsey/Arrangement.lean#L420) rules out loose
+  triangles, including those using both kinds of edges.
+  [`Fibers.lean`](LooseRamsey/Fibers.lean) constructs the finite family.
+* [`Variance.lean`](LooseRamsey/Variance.lean#L191) bounds the variance
+  of line sums. [`Centers.lean`](LooseRamsey/Centers.lean#L33) counts the
+  choices of centers and [`Colors.lean`](LooseRamsey/Colors.lean) counts
+  the label assignments for [the estimate on one line](LooseRamsey/LineTest.lean#L150).
+* [`LineCount.lean`](LooseRamsey/LineCount.lean#L88) combines the choices
+  on different lines. [`Construction.lean`](LooseRamsey/Construction.lean#L21)
+  proves the finite bound and [`Scales.lean`](LooseRamsey/Scales.lean#L171)
+  chooses the parameters for every sufficiently large $t$.
 
-[`StatementReview.lean`](StatementReview.lean#L94) derives the two-sided
-bound for the least forcing order directly from the proved statements.
-It also derives the fractional powers in the independence bound and counts
-vertex degrees in the average-degree bound. These supplementary checks are
-separate from the four targets compared by Palomar.
-
-### Context
-
-Kostochka, Mubayi and Verstraëte conjectured that the upper bound
-$O_r(t^{3/2})$ could be improved to $o(t^{3/2})$. The upper bound above
-proves their conjecture. For the lower bound we modify their construction
-by replacing each point of a finite geometry by a set of vertices before
-choosing the triples on each line. Each triple uses three distinct points.
+[`StatementReview.lean`](StatementReview.lean) also derives the fractional
+powers in the independence bound and counts vertex degrees in the
+average-degree bound. These supplementary checks are separate from the
+five targets listed in [`comparator.json`](comparator.json).
+The [statement comparison](STATEMENT_COMPARISON.md) explains the
+differences between the written construction and the Lean proof.
 
 ## Building
 
 The project uses Lean `v4.35.0`, pinned in [`lean-toolchain`](lean-toolchain),
 and dependencies pinned in [`lake-manifest.json`](lake-manifest.json).
-With [Elan](https://github.com/leanprover/elan) and Git installed, the exact
-proof snapshot can be checked out and built with
+With [Elan](https://github.com/leanprover/elan) and Git installed, run
 
 ```bash
 git clone https://github.com/methuku-git-hub/loose-triangle-ramsey-lean.git
 cd loose-triangle-ramsey-lean
-git checkout 747781e3051d3f301295ffde6940fc7964c4451a
 lake exe cache get
 lake build
 lake build Challenge Solution
@@ -135,35 +160,27 @@ The cache command downloads available Mathlib build artifacts. The default
 target is `Solution`. The final command uses [`comparator.json`](comparator.json)
 and requires a system supporting Comparator's sandbox.
 
-To check the supplementary interpretation, use the current `main` branch
-and run
+To check the supplementary interpretation after building `Solution`, run
 
 ```bash
-lake build Solution
 lake env lean StatementReview.lean
 ```
 
 ## Verification
 
-[Palomar's verification run](https://github.com/PalomarRegistry/PalomarSubmission/actions/runs/49916589375)
-passed for commit `747781e3051d3f301295ffde6940fc7964c4451a`.
-Lean's kernel and the independent NanoDa and Con-Ron checkers accepted the
-proofs. The [full preflight](https://github.com/methuku-git-hub/loose-triangle-ramsey-lean/actions/runs/49915081940)
-also passed.
-
-The four proofs use only `propext`, `Classical.choice` and `Quot.sound`.
-The verification applies to the specified commit and the four statements
-above. The [statement comparison](STATEMENT_COMPARISON.md) describes how
-they correspond to the manuscript and which auxiliary results lie outside
-their scope. The comparison was produced by an agent. Independent human
-review of the translation is still needed.
+All five proofs were checked locally with Lean and NanoDa. They use only
+`propext`, `Classical.choice` and `Quot.sound`. The
+[preflight workflow](https://github.com/methuku-git-hub/loose-triangle-ramsey-lean/actions/workflows/palomar.yml)
+reports the result for each commit on `main`. A preflight is separate from
+registration. The comparison with the manuscript was prepared by an agent
+and remains subject to author review.
 
 ## Sources and attribution
 
 The mathematical source is *Ramsey numbers of loose triangles versus cliques*
 by Ayush Basu, Abhishek Dhawan and Abhishek Methuku, dated 16 December 2026,
-Theorems 1.2, 1.3, 1.4, 3.1 and 5.1. The manuscript is private. Its PDF has
-SHA-256 `399c52a23d9a0afdbc9a2d549418d1759bb930fcb195a8178482e328dc917712`.
+Theorems 1.2, 1.3, 1.4, 3.1, 5.1 and 6.1. The manuscript is private. Its PDF has
+SHA-256 `c949be885e96f76e0d0f80f5f3f62b6e91e86403722d4cd623366c9105f2d438`.
 
 Abhishek Methuku directed the formalization and is the responsible maintainer.
 OpenAI Codex developed the labeled-constraint and withdrawal arguments and
@@ -174,6 +191,5 @@ local checks, as disclosed in [`formalization.yaml`](formalization.yaml).
 
 The repository is licensed under [Apache 2.0](LICENSE). See the
 [statement comparison](STATEMENT_COMPARISON.md),
-[supplementary Lean check](StatementReview.lean),
-[project metadata](formalization.yaml) and
-[proof snapshot](https://github.com/methuku-git-hub/loose-triangle-ramsey-lean/tree/747781e3051d3f301295ffde6940fc7964c4451a).
+[supplementary Lean check](StatementReview.lean) and
+[project metadata](formalization.yaml).

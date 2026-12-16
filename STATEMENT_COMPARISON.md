@@ -1,15 +1,15 @@
 # Comparison of the main theorems with the manuscript
 
 This comparison was prepared by OpenAI Codex for author review. It covers
-the four declarations in [`Solution.lean`](Solution.lean). It records what
+the five declarations in [`Solution.lean`](Solution.lean). It records what
 they imply and how the proofs differ from the manuscript.
 
 The source is *Ramsey numbers of loose triangles versus cliques*, by Ayush
 Basu, Abhishek Dhawan and Abhishek Methuku, dated 16 December 2026. The
 manuscript PDF has SHA-256
-`399c52a23d9a0afdbc9a2d549418d1759bb930fcb195a8178482e328dc917712`.
+`c949be885e96f76e0d0f80f5f3f62b6e91e86403722d4cd623366c9105f2d438`.
 The corresponding `Ramsey.tex` has SHA-256
-`f05a183896ce14dae6b6583f81478097833b30fe229ddd1af5a6b35112efe1a9`.
+`d0dfe6125e915e3b91f44577183b8810c4ed59b4053ed72896447b2886d331df`.
 Neither file is distributed here.
 
 ## Statements
@@ -27,6 +27,7 @@ set containing no edge.
 | Theorems 1.3 and 3.1, `thm:main` and `thm:main2` | [`independence_bound`](Solution.lean#L29) | The edge sizes can vary from $3$ to $r$. The constant $D$ depends only on $r$. Taking cube roots gives the stated bound with $c_r=D^{-1/3}$. Lean includes $n=2$ and proves a strict inequality. |
 | Theorem 1.4, `thm:degree` | [`degree_bound`](Solution.lean#L37) | A single $a>0$ works for all real $d\ge2$. For $n>0$, the sum of the degrees is three times the number of triples. For $n=0$, the bound holds with the empty set. |
 | Theorem 5.1, `thm:lower` | [`ramsey_lower`](Solution.lean#L45) | For every sufficiently large integer $t$ the same finite 3-graph has both exclusions and has no independent $t$-set. Its order is at least $2^{-19}t^{3/2}/\sqrt{\log t}$. |
+| Theorem 6.1, `thm:all-lower` | [`ramsey_lower_all`](Solution.lean#L60) | For each $r\ge3$ there are $c_r>0$ and $t_0(r)$ such that for every integer $t\ge t_0(r)$ one $r$-graph on at least $c_r t^{3/2}/\sqrt{\log t}$ vertices has no loose triangle and no independent $t$-set. |
 | Stronger triangle exclusion, `eq: triangle def CM LP` | [`Strong`](Challenge.lean#L39) | If $xy,yz,zx$ lie respectively in edges $e,f,g$, one of $x,y,z$ lies in all three. Repeated edges satisfy this condition automatically. [`free_of_strong`](LooseRamsey/Bridge.lean#L24) deduces ordinary loose-triangle-freeness. |
 
 ## Interpreting the Ramsey bounds
@@ -47,6 +48,15 @@ loose triangle or a blue $t$-clique is [`number r t`](StatementReview.lean#L32).
 
 $$2^{-19}\frac{t^{3/2}}{\sqrt{\log t}} < R(C_3,K_t^{(3)}) \le C\frac{t^{3/2}}{\sqrt{\log t}}.$$
 
+[`all_uniformities`](StatementReview.lean#L195) applies the same restriction
+argument to Theorem 6.1. It proves that for each $r\ge3$ there exist
+$c,C>0$ and $t_0$ such that for every integer $t\ge t_0$ the least forcing
+order exists and
+
+$$
+c\,\frac{t^{3/2}}{\sqrt{\log t}} < R(C_3,K_t^{(r)}) \le C\,\frac{t^{3/2}}{\sqrt{\log t}}.
+$$
+
 [`size_iff`](StatementReview.lean#L111) checks the equivalence between
 missing an independent $t$-set and having independence number less than $t$.
 [`strong_iff`](StatementReview.lean#L123) checks the distinct-edge convention.
@@ -57,7 +67,7 @@ gives [Theorem 1.4](StatementReview.lean#L181) with the average written
 explicitly as this sum divided by the number of vertices.
 
 These supplementary lemmas use `Solution` and can be checked separately.
-The four targets in [`comparator.json`](comparator.json) do not depend on them.
+The five targets in [`comparator.json`](comparator.json) do not depend on them.
 
 ## Upper bound
 
@@ -91,7 +101,7 @@ This proves the [size estimate](LooseRamsey/Selection.lean#L743) needed
 from Proposition 3.14. The Lean proof does not construct the full stopped
 process or establish the additional inclusion probabilities (S2) and (S3).
 
-## Lower bound
+## Lower bound for triples
 
 [`finite_lower`](LooseRamsey/Lower.lean#L1243) uses a field of order $q$
 and replaces each point of the affine space by $b$ vertices. For $b\ge8$,
@@ -107,3 +117,69 @@ counting argument bounds the number of candidate $m$-sets on $n$ vertices
 by $n^m$. Finally [`pick_prime`](LooseRamsey/Lower.lean#L1313) and
 [`lower_bound`](LooseRamsey/Lower.lean#L1417) pass from field orders to
 every sufficiently large $t$.
+
+## Lower bound for every fixed uniformity
+
+The proof of [Theorem 6.1](LooseRamsey/Scales.lean#L171) is unconditional.
+It uses variants of the auxiliary arguments in Section 6. The constants
+in the intermediate statements differ, so verification of this theorem
+does not by itself verify the individual lemmas as printed.
+
+### Edges inside a block
+
+Put $d=12r+23$, $D=s^{2d}$ and $h=s^4$. A block consists of the pairs
+$(x,y)$ with $x\in\{0,\ldots,s^2-1\}^d$ and $0\le y<h$.
+The [four-prime construction](LooseRamsey/Residues.lean#L149) uses the
+same residue condition as Lemma 6.2. The proof in
+[`Blocks.lean`](LooseRamsey/Blocks.lean#L308) is deterministic.
+Join two vertices in a graph if they have already occurred together in
+a chosen edge. No two vertices of the next edge may have a common neighbor
+in this graph. This prevents the last edge of a loose triangle.
+
+Let $L=s^6$ and $R=s^{10}L^r$. The proof only uses vertices whose current
+graph degree plus $r$ is at most $R$. The degree budget and the four
+residue partitions allow successive choices of the $r$ vertices. Double
+counting gives an edge contained in at least a fraction $L^{-r}$ of the
+remaining independent sets of size at least $(r^4+10)D$. After at most
+$2DhL^r$ steps there are none. The
+[exponent check](LooseRamsey/LineCount.lean#L11) for the paper's random
+deletion argument is separate from this construction.
+
+### The choice on one line
+
+[`Labels.lean`](LooseRamsey/Labels.lean) uses a slightly larger box of
+translations. Write $\gamma=(r-1)(r+1)^d(rd+2)$, so that there are
+$\gamma Dh$ possible choices of a part and a translation. The proof
+uses $K=(2r\gamma+r^4+10)Dh$. A fiber has $B=Dh^2$ vertices, and there
+are $M=D^2h$ indices for centers. The
+[triangle argument](LooseRamsey/Arrangement.lean#L420) checks the
+compatibility of the internal edges and the line edges.
+
+The [center count](LooseRamsey/Centers.lean#L33) uses an injection $e$ of
+the indices into the field. On each line the abscissa of center $j$ is
+$ae(j)+b$ for uniform field elements $a,b$. All centers on this line
+use one common uniform coordinate in their respective fibers. A draw
+with $a=0$ gives no line edges. For each prescribed vertex of an $8rK$-set
+and each index, at least half the slopes are usable when
+$q\ge2(8rKM+1)$. Each usable choice determines the intercept and the
+fiber coordinate, and the counted draws are disjoint.
+
+With the centers fixed, disjoint groups of blocks supply the $r-1$
+required labels. The larger value of $K$ makes the failure probability
+for each group at most $1/(2r)$. The
+[one-line estimate](LooseRamsey/LineTest.lean#L150) follows by counting
+the joint choices. The proof uses independence between blocks and between
+lines. Vertices in a common block on a given line share a translation.
+
+### From lines to the Ramsey bound
+
+The [variance proof](LooseRamsey/Variance.lean#L143) uses commuting
+averages along the directions. Averaging a function of mean zero in three
+distinct directions gives zero because the directions form a basis.
+This yields the same bound as the Fourier argument in the paper.
+The [finite construction](LooseRamsey/Construction.lean#L21) combines
+the line counts and the union bound. The
+[choice of scales](LooseRamsey/Scales.lean#L171) supplies a prime and
+integer parameters for each sufficiently large $t$, preserving the
+factor $1/\sqrt{\log t}$. The stronger exclusion in Theorem 5.1 remains
+a separate assertion for triples.

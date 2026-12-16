@@ -10,7 +10,7 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 
 This supplementary check imports the proofs. A coloring is a Boolean function
 on finite sets, with red encoded by true. Only its values on r-sets are used.
-The theorem `triples` bounds the least forcing order on both sides.
+The theorem all_uniformities gives both bounds on the least forcing order.
 -/
 
 set_option autoImplicit false
@@ -189,5 +189,21 @@ theorem average :
   apply h W H d hd _ hu fr
   rw [incidence_sum H hu, div_le_iff₀ (Nat.cast_pos.mpr hn), mul_comm d] at av
   simpa using av
+
+
+/-- The matching bounds for the least red-blue forcing order for every r ≥ 3. -/
+theorem all_uniformities (r : ℕ) (hr : 3 ≤ r) :
+    ∃ c C : ℝ, 0 < c ∧ 0 < C ∧ ∃ t₀ : ℕ, ∀ t : ℕ, t₀ ≤ t →
+      IsLeast {n | Forces r t n} (number r t) ∧
+      c * ((t:ℝ) * √t / √(log t)) < number r t ∧
+      (number r t:ℝ) ≤ C * ((t:ℝ) * √t / √(log t)) := by
+  obtain ⟨C,cp,U⟩ := upper r hr
+  obtain ⟨c,pc,t₁,L⟩ := ramsey_lower_all r hr
+  refine ⟨c,C,pc,cp,max 3 t₁,?_⟩
+  intro t ht
+  obtain ⟨least,ub⟩ := U t (le_of_max_le_left ht)
+  obtain ⟨V,_,_,lb,H,unif,free,hit⟩ := L t (le_of_max_le_right ht)
+  have lt := below H unif free hit (show Forces r t (number r t) from least.1)
+  exact ⟨least,lb.trans_lt (Nat.cast_lt.mpr lt),ub⟩
 
 end LooseRamsey.Review

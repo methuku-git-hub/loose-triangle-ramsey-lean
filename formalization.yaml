@@ -2,11 +2,17 @@ version: "v0.4"
 project:
   name: "Ramsey numbers of loose triangles versus cliques"
   description: |-
-    A loose triangle consists of three edges that meet pairwise in exactly one
-    vertex and have no common vertex. For every fixed integer $r\ge3$ we prove
-    $R(C_3,K_t^{(r)})=O_r(t^{3/2}/\sqrt{\log t})$. In uniformity three
-    we prove a matching lower bound. We also prove an independence bound for
-    hypergraphs of bounded rank and an average-degree bound for 3-graphs.
+    An $r$-uniform loose triangle $C_3$ consists of three edges that intersect pairwise in exactly one vertex and have no vertex common to all three.
+    For graphs, this is the usual triangle, and the Ramsey number $R(C_3,K_t)$ has order of magnitude $t^2/\log t$ by celebrated results of Ajtai, Komlós, and Szemerédi and of Kim.
+
+    Kostochka, Mubayi, and Verstraëte proved that $R(C_3,K_t^{(r)})=O_r(t^{3/2})$ for every fixed $r\ge3$ and showed that this bound is sharp up to a logarithmic factor.
+    Motivated by the logarithmic saving in the graph case, they conjectured in 2013 that the upper bound could be improved to $o(t^{3/2})$.
+    This conjecture has since received significant attention and has been reiterated in several papers.
+    We determine the order of magnitude of this Ramsey number by showing that, for every fixed $r\ge3$,
+
+    $$
+    R(C_3,K_t^{(r)})=\Theta_r\left(\frac{t^{3/2}}{\sqrt{\log t}}\right).
+    $$
   authors: ["Abhishek Methuku"]
   responsible_maintainers: ["Abhishek Methuku"]
   license: "Apache-2.0"
@@ -18,18 +24,19 @@ sources:
     type: "paper"
     relationship: "formalizes"
     authors: ["Ayush Basu", "Abhishek Dhawan", "Abhishek Methuku"]
-    location: "Manuscript dated 16 December 2026, Theorems 1.2, 1.3, 1.4, 3.1 and 5.1"
+    location: "Manuscript dated 16 December 2026, Theorems 1.2, 1.3, 1.4, 3.1, 5.1 and 6.1"
     note: >-
       The manuscript is not bundled with the code. The target PDF has SHA-256
-      399c52a23d9a0afdbc9a2d549418d1759bb930fcb195a8178482e328dc917712.
+      c949be885e96f76e0d0f80f5f3f62b6e91e86403722d4cd623366c9105f2d438.
       The README states the mathematical results in full.
 status:
   scope: >-
-    All four selected declarations are proved without additional hypotheses.
-    They cover the fixed-rank Ramsey upper bound, the independence bound in
-    mixed ranks, the degree bound and the matching construction for triples.
-    The auxiliary distributional conclusions about inclusion of a prescribed
-    set are outside the scope of the comparison.
+    The five declarations prove both Ramsey bounds for every fixed r at
+    least three, the independence bound in mixed ranks, the degree bound
+    for triples and the stronger triangle exclusion for the construction
+    in uniformity three. The supplementary check derives the bounds for
+    the least forcing order. The auxiliary inclusion probabilities in the
+    upper-bound argument lie outside the comparison.
   sorry_count: 0
   sorry_in_definitions: 0
   axioms: ["propext", "Classical.choice", "Quot.sound"]
@@ -54,6 +61,11 @@ status:
       sorry_count: 0
       axioms: ["propext", "Classical.choice", "Quot.sound"]
       comparator_config: "comparator.json"
+    - declaration: "LooseRamsey.ramsey_lower_all"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
 automation:
   methods:
     - method: "agent"
@@ -73,14 +85,16 @@ fidelity:
     n = 2. A maximal matching replaces the use of edge coloring. The proof
     uses a minimal counterexample and the one-step conditional averages
     to obtain the desired independent set. It does not construct the
-    entire stopped random process. For the lower bound the centers are
-    indexed deterministically before coloring and the union bound uses
-    n^m as an upper bound on the number of m-subsets. The lower bound
-    includes both triangle exclusions on a single finite hypergraph.
+    entire stopped random process. The proof for triples indexes centers
+    before coloring and proves both exclusions on the same hypergraph.
+    For general r a deterministic packing argument supplies the internal
+    edges. An affine map places the centers and commuting averages give
+    the variance estimate. The auxiliary constants and boxes are adjusted
+    as detailed in STATEMENT_COMPARISON.md.
 review:
   status: "agent-reviewed"
   notes: >-
-    Codex compared the four statements with the manuscript and checked
+    Codex compared the five statements with the manuscript and checked
     them on Lean 4.35.0 with Comparator and NanoDa. No independent human
     review of the Lean translation is claimed.
 alignment:
@@ -106,3 +120,8 @@ alignment:
       module: "Solution"
       status: "proved"
       note: "The absolute lower-bound constant is 2^(-19), for all sufficiently large t."
+    - source: "Theorem 6.1, 16 December 2026"
+      lean: "LooseRamsey.ramsey_lower_all"
+      module: "Solution"
+      status: "proved"
+      note: "The positive constant and threshold are chosen after r and before t."

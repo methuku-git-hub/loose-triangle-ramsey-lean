@@ -80,4 +80,15 @@ theorem ramsey_lower :
           ∀ S : Finset V, S.card = t → ¬ Indept H S := by
   sorry
 
+/-- Theorem 6.1. For each fixed r ≥ 3 we obtain the matching lower bound
+for every sufficiently large integer t. Both the positive constant and
+the threshold may depend on r. -/
+theorem ramsey_lower_all (r : ℕ) (r3 : 3 ≤ r) :
+    ∃ c : ℝ, 0 < c ∧ ∃ t₀ : ℕ, ∀ t : ℕ, t₀ ≤ t →
+      ∃ (V : Type) (_ : Fintype V) (_ : DecidableEq V),
+        c * ((t:ℝ) * √t / √(log t)) ≤ Fintype.card V ∧
+        ∃ H : Family V, (∀ e ∈ H, e.card = r) ∧ Free H ∧
+          ∀ S : Finset V, S.card = t → ¬ Indept H S := by
+  sorry
+
 end LooseRamsey

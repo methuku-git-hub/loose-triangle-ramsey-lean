@@ -1,14 +1,14 @@
 module
 
 public import LooseRamsey.Upper
-public import LooseRamsey.Bridge
+public import LooseRamsey.Scales
 
 public section
 
 /-!
 # Ramsey numbers of loose triangles versus cliques
 
-The four results selected for comparison. The proofs do not import Challenge.
+The five results selected for comparison. The proofs do not import Challenge.
 -/
 
 namespace LooseRamsey
@@ -53,5 +53,15 @@ theorem ramsey_lower :
     refine ⟨t₀,fun t ht => ?_⟩
     obtain ⟨V,f,hv,ex⟩ := h t ht
     exact ⟨V,f,inferInstance,hv,realize ex⟩
+
+/-- Theorem 6.1. For each fixed r ≥ 3 we obtain the matching lower bound
+for every sufficiently large integer t. Both the positive constant and
+the threshold may depend on r. -/
+theorem ramsey_lower_all (r : ℕ) (r3 : 3 ≤ r) :
+    ∃ c : ℝ, 0 < c ∧ ∃ t₀ : ℕ, ∀ t : ℕ, t₀ ≤ t →
+      ∃ (V : Type) (_ : Fintype V) (_ : DecidableEq V),
+        c * ((t:ℝ) * √t / √(log t)) ≤ Fintype.card V ∧
+        ∃ H : Family V, (∀ e ∈ H, e.card = r) ∧ Free H ∧
+          ∀ S : Finset V, S.card = t → ¬ Indept H S := Higher.all_r r r3
 
 end LooseRamsey

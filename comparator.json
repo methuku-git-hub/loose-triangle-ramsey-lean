@@ -5,7 +5,8 @@
     "LooseRamsey.ramsey_upper",
     "LooseRamsey.independence_bound",
     "LooseRamsey.degree_bound",
-    "LooseRamsey.ramsey_lower"
+    "LooseRamsey.ramsey_lower",
+    "LooseRamsey.ramsey_lower_all"
   ],
   "definition_names": [],
   "permitted_axioms": [
