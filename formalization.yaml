@@ -1,0 +1,108 @@
+version: "v0.4"
+project:
+  name: "Ramsey numbers of loose triangles versus cliques"
+  description: |-
+    A loose triangle consists of three edges that meet pairwise in exactly one
+    vertex and have no common vertex. For every fixed integer $r\ge3$ we prove
+    $R(C_3,K_t^{(r)})=O_r(t^{3/2}/\sqrt{\log t})$. In uniformity three
+    we prove a matching lower bound. We also prove an independence bound for
+    hypergraphs of bounded rank and an average-degree bound for 3-graphs.
+  authors: ["Abhishek Methuku"]
+  responsible_maintainers: ["Abhishek Methuku"]
+  license: "Apache-2.0"
+classification:
+  arxiv: ["math.CO"]
+  msc2020: ["05C55", "05C65", "05D10"]
+sources:
+  - title: "Ramsey numbers of loose triangles versus cliques"
+    type: "paper"
+    relationship: "formalizes"
+    authors: ["Ayush Basu", "Abhishek Dhawan", "Abhishek Methuku"]
+    location: "Manuscript dated 16 December 2026, Theorems 1.2, 1.3, 1.4, 3.1 and 5.1"
+    note: >-
+      The manuscript is not bundled with the code. The target PDF has SHA-256
+      399c52a23d9a0afdbc9a2d549418d1759bb930fcb195a8178482e328dc917712.
+      The README states the mathematical results in full.
+status:
+  scope: >-
+    All four selected declarations are proved without additional hypotheses.
+    They cover the fixed-rank Ramsey upper bound, the independence bound in
+    mixed ranks, the degree bound and the matching construction for triples.
+    The auxiliary distributional conclusions about inclusion of a prescribed
+    set are outside the scope of the comparison.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: ["propext", "Classical.choice", "Quot.sound"]
+  main_results:
+    - declaration: "LooseRamsey.ramsey_upper"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "LooseRamsey.independence_bound"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "LooseRamsey.degree_bound"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "LooseRamsey.ramsey_lower"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+automation:
+  methods:
+    - method: "agent"
+      models: ["GPT-6"]
+      framework: "OpenAI Codex"
+      tool_setup: >-
+        Abhishek Methuku directed the work. OpenAI Codex developed the
+        labeled-constraint and withdrawal arguments and the construction
+        with fibers, checked the manuscript arguments, and produced the
+        Lean formalization using Mathlib, Lake and Comparator.
+      cost:
+        spend_usd: "not tracked"
+fidelity:
+  divergences: >-
+    Ramsey bounds are expressed by their equivalent finite hypergraph
+    statements. The independence inequality is cubed and holds also for
+    n = 2. A maximal matching replaces the use of edge coloring. The proof
+    uses a minimal counterexample and the one-step conditional averages
+    to obtain the desired independent set. It does not construct the
+    entire stopped random process. For the lower bound the centers are
+    indexed deterministically before coloring and the union bound uses
+    n^m as an upper bound on the number of m-subsets. The lower bound
+    includes both triangle exclusions on a single finite hypergraph.
+review:
+  status: "agent-reviewed"
+  notes: >-
+    Codex compared the four statements with the manuscript and checked
+    them on Lean 4.35.0 with Comparator and NanoDa. No independent human
+    review of the Lean translation is claimed.
+alignment:
+  namespace: "LooseRamsey"
+  statements:
+    - source: "Theorem 1.2, 16 December 2026"
+      lean: "LooseRamsey.ramsey_upper"
+      module: "Solution"
+      status: "proved"
+      note: "Every integer r at least three and every integer t at least three."
+    - source: "Theorems 1.3 and 3.1, 16 December 2026"
+      lean: "LooseRamsey.independence_bound"
+      module: "Solution"
+      status: "proved"
+      note: "The mixed-rank statement implies the uniform case with the same constant."
+    - source: "Theorem 1.4, 16 December 2026"
+      lean: "LooseRamsey.degree_bound"
+      module: "Solution"
+      status: "proved"
+      note: "The real upper bound on average degree is arbitrary from two onwards."
+    - source: "Theorem 5.1, 16 December 2026"
+      lean: "LooseRamsey.ramsey_lower"
+      module: "Solution"
+      status: "proved"
+      note: "The absolute lower-bound constant is 2^(-19), for all sufficiently large t."
