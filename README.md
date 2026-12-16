@@ -1,55 +1,179 @@
-# Ramsey numbers of loose triangles versus cliques
+# Ramsey numbers of loose triangles versus cliques in Lean
 
-A Lean formalization of results in the 16 December 2026 manuscript by **Ayush Basu, Abhishek Dhawan and Abhishek Methuku**.
+This repository contains a Lean 4 and Mathlib formalization of the main results
+of *Ramsey numbers of loose triangles versus cliques*, by Ayush Basu,
+Abhishek Dhawan and Abhishek Methuku. The Ramsey bounds are
+`LooseRamsey.ramsey_upper` and `LooseRamsey.ramsey_lower`. The project also
+proves `LooseRamsey.independence_bound` and `LooseRamsey.degree_bound`.
 
-A loose triangle consists of three edges meeting pairwise in one vertex each, with no vertex common to all three. Write $C_3$ for the loose triangle of uniformity $r$. We prove that for every fixed $r\ge 3$,
+## The mathematical statement
 
-$$
-R(C_3,K_t^{(r)})=O_r\!\left(\frac{t^{3/2}}{\sqrt{\log t}}\right).
-$$
+An $r$-uniform loose triangle $C_3$ consists of three edges that intersect
+pairwise in exactly one vertex and have no vertex common to all three.
+Write $K_t^{(r)}$ for the complete $r$-uniform hypergraph on $t$ vertices.
+The Ramsey number $R(C_3,K_t^{(r)})$ is the least $n$ such that every
+red/blue coloring of the $r$-subsets of an $n$-element set contains a red
+loose triangle or a blue copy of $K_t^{(r)}$.
 
-In uniformity three we also prove the matching lower bound, giving
+**Theorem.** For every fixed integer $r\ge 3$,
 
-$$
-R(C_3,K_t^{(3)})=\Theta\!\left(\frac{t^{3/2}}{\sqrt{\log t}}\right).
-$$
+$$R(C_3,K_t^{(r)})=O_r\left(\frac{t^{3/2}}{\sqrt{\log t}}\right).$$
+
+For $r=3$ we give a matching lower bound. Thus
+
+$$R(C_3,K_t^{(3)})=\Theta\left(\frac{t^{3/2}}{\sqrt{\log t}}\right).$$
+
+An independent set is a set of vertices containing no edge. Write $\alpha(H)$
+for the largest size of such a set in $H$. We also prove the following bounds
+for hypergraphs $H$ on $n$ vertices with no loose triangle.
+
+* If every edge has size between $3$ and $r$, then
+  $\alpha(H)\ge c_r n^{2/3}(\log n)^{1/3}$ for a constant $c_r>0$ and $n\ge 2$.
+* If every edge has size three and the average degree is at most $d$, where
+  $d\ge 2$, then $\alpha(H)\ge a n\sqrt{(\log d)/d}$ for an absolute constant
+  $a>0$.
 
 All logarithms are natural.
 
-## Statements
+### Exact Lean statements
 
-[Challenge.lean](Challenge.lean) gives the definitions and all four theorem statements using only Mathlib. Each has a matching proof in [Solution.lean](Solution.lean). A hypergraph is a finite set of finite sets. In a red and blue coloring we take the red sets as edges. The independent sets are exactly the blue cliques. The statements use this characterization directly.
+In the namespace `LooseRamsey`, [`Family V`](Challenge.lean#L20) is a finite
+set of finite subsets of `V`. Take the red sets as the edges of `H`.
+[`Free H`](Challenge.lean#L28) says that `H` has no loose triangle, and
+[`Indept H S`](Challenge.lean#L32) says that `S` is independent. The independent
+sets of size $t$ are exactly the blue $t$-cliques.
 
-| Declaration in LooseRamsey | Meaning |
-| --- | --- |
-| `ramsey_upper` | For every integer $r\ge3$ there is $C_r>0$ such that for every integer $t\ge3$ some order $n\le C_r t^{3/2}/\sqrt{\log t}$ forces a loose triangle or an independent $t$-set in every $r$-graph. |
-| `independence_bound` | For every $r\ge3$ there is $D_r>0$ such that every loose-triangle-free hypergraph on $n\ge2$ vertices with edge sizes from $3$ to $r$ has an independent set $I$ satisfying $n^2\log n < D_r\lvert I\rvert^3$. Thus the usual multiplicative constant can be taken to be $D_r^{-1/3}$. |
-| `degree_bound` | Every loose-triangle-free 3-graph on $n$ vertices with average degree at most $d$, for real $d\ge2$, has an independent set of size at least $a n\sqrt{(\log d)/d}$ for an absolute $a>0$. |
-| `ramsey_lower` | For every sufficiently large integer $t$ there is a 3-graph on at least $2^{-19}t^{3/2}/\sqrt{\log t}$ vertices with no loose triangle and no independent $t$-set. It also satisfies the stronger exclusion described below. |
+The [upper bound](Solution.lean#L19) chooses the constant after $r$ and before
+$t$, and the order $n$ before the coloring. Lean writes $t^{3/2}$ as `(t:ℝ) * √t`.
 
-The stronger exclusion says that if the three pairs $xy,yz,zx$ of distinct vertices occur respectively in edges $e,f,g$, then at least one of $x,y,z$ belongs to all three edges. The lower bound asserts both exclusions for the same hypergraph. In the Ramsey lower bound the constructed graph gives a coloring at its own order, and hence the Ramsey number is strictly larger than that order.
+```lean
+theorem ramsey_upper (r : ℕ) (r3 : 3 ≤ r) :
+    ∃ C : ℝ, 0 < C ∧ ∀ t : ℕ, 3 ≤ t →
+      ∃ n : ℕ, (n:ℝ) ≤ C * ((t:ℝ) * √t / √(log t)) ∧
+        ∀ H : Family (Fin n), (∀ e ∈ H, e.card = r) → Free H →
+          ∃ S : Finset (Fin n), S.card = t ∧ Indept H S := ramsey r r3
+```
 
-## Guide to the proofs
+For the [lower bound](Solution.lean#L45), the same 3-graph satisfies a stronger
+exclusion [`Strong H`](Challenge.lean#L39). Whenever three distinct vertices
+$x,y,z$ have their pairs $xy,yz,zx$ in edges $e,f,g$, respectively, at least
+one of $x,y,z$ belongs to all three edges.
 
-* [Structure](LooseRamsey/Structure.lean) compresses edges while preserving the absence of loose triangles and the upper bound on the independence number. A maximal matching in a link and the two cases for nonexpandable pairs give the required count of triples. The constants need only depend on the rank.
-* [Local](LooseRamsey/Local.lean) proves the counting inequality of Lemma 3.13 and the conditional estimates behind Lemmas 4.4 and 4.5. The witness chosen for a pair is used only in counting. All the constraints, including distinct labels on the same support, enter the energy.
-* [Selection](LooseRamsey/Selection.lean) verifies the state changes, preservation of certificates, cleanup, trial and withdrawal formulas, and the terminal inequality. The proof takes a counterexample of minimum $2|V|+|I|$, breaking ties by the number of constraints. Here $V$ denotes the available vertices and $I$ the selected ones. If the state is active, the sum of conditional gains over the full list is positive. Some branch then has larger potential and smaller measure, a contradiction. This proves the existence bound directly. The additional inclusion-probability conclusions of Proposition 3.14 are outside the four statements.
-* [Upper](LooseRamsey/Upper.lean) chooses the constants and derives the three upper-bound results. The cubed form of the independence bound avoids fractional powers. The proof of the degree estimate also covers bounded $d$.
-* [Lower](LooseRamsey/Lower.lean) constructs the fibers over points of a finite affine space, proves the incidence and triangle properties, and counts the choices of centers and classes. Independent choices on intersecting lines are represented by a finite product. The proof allows the crude bound $n^m$ on the number of candidate sets. Bertrand's postulate supplies a prime for every sufficiently large target size.
-* [Bridge](LooseRamsey/Bridge.lean) translates the construction into the same finite edge representation as the upper bound and proves the implication from the stronger exclusion to ordinary loose-triangle-freeness.
+```lean
+theorem ramsey_lower :
+    ∃ t₀ : ℕ, ∀ t : ℕ, t₀ ≤ t →
+      ∃ (V : Type) (_ : Fintype V) (_ : DecidableEq V),
+        (1 / 2^19 : ℝ) * ((t:ℝ) * √t / √(log t)) ≤ Fintype.card V ∧
+        ∃ H : Family V, (∀ e ∈ H, e.card = 3) ∧ Free H ∧ Strong H ∧
+          ∀ S : Finset V, S.card = t → ¬ Indept H S := by
+    classical
+    obtain ⟨t₀,h⟩ := Fibers.lower_bound
+    refine ⟨t₀,fun t ht => ?_⟩
+    obtain ⟨V,f,hv,ex⟩ := h t ht
+    exact ⟨V,f,inferInstance,hv,realize ex⟩
+```
 
-## Building and checking
+The [independence bound](Solution.lean#L29) uses the cubed inequality
+$n^2\log n < D_r \lvert I\rvert^3$ for an independent set $I$. In the
+[degree bound](Solution.lean#L37), the hypothesis $3\lvert H\rvert\le nd$ counts each
+edge once at each of its three vertices.
 
-The project pins Lean 4.35.0 and Mathlib in the [manifest](lake-manifest.json). From a checkout with elan and git, run
+### Proof entry points
 
-```sh
+[`Challenge.lean`](Challenge.lean) states the four targets independently,
+with one intentional `sorry` per target. [`Solution.lean`](Solution.lean)
+imports the proofs and supplies all four declarations. Comparator checks
+the statements and solutions in separate environments.
+
+* [`Structure.lean`](LooseRamsey/Structure.lean#L178) compresses the
+  hypergraph and bounds the number of triples using a maximal matching.
+* [`Local.lean`](LooseRamsey/Local.lean#L599) proves the counting inequality
+  of Lemma 3.13 and the estimates for removing a selected vertex and trying
+  a new vertex.
+* [`Selection.lean`](LooseRamsey/Selection.lean#L691) uses these estimates to
+  prove the independent-set inequality. The proof chooses a smallest
+  counterexample and uses the positive average gain to contradict minimality.
+* [`Upper.lean`](LooseRamsey/Upper.lean#L94) derives the two independence
+  bounds and the Ramsey upper bound.
+* [`Lower.lean`](LooseRamsey/Lower.lean#L1243) constructs the 3-graph over
+  a finite field and proves that the construction works for every sufficiently
+  large target. [`Bridge.lean`](LooseRamsey/Bridge.lean#L42) translates it
+  into a finite family of triples and proves both triangle exclusions.
+
+[`StatementReview.lean`](StatementReview.lean#L94) derives the two-sided
+bound for the least forcing order directly from the proved statements.
+It also derives the fractional powers in the independence bound and counts
+vertex degrees in the average-degree bound. These supplementary checks are
+separate from the four targets compared by Palomar.
+
+### Context
+
+Kostochka, Mubayi and Verstraëte conjectured that the upper bound
+$O_r(t^{3/2})$ could be improved to $o(t^{3/2})$. The upper bound above
+proves their conjecture. For the lower bound we modify their construction
+by replacing each point of a finite geometry by a set of vertices before
+choosing the triples on each line. Each triple uses three distinct points.
+
+## Building
+
+The project uses Lean `v4.35.0`, pinned in [`lean-toolchain`](lean-toolchain),
+and dependencies pinned in [`lake-manifest.json`](lake-manifest.json).
+With [Elan](https://github.com/leanprover/elan) and Git installed, the exact
+proof snapshot can be checked out and built with
+
+```bash
+git clone https://github.com/methuku-git-hub/loose-triangle-ramsey-lean.git
+cd loose-triangle-ramsey-lean
+git checkout 747781e3051d3f301295ffde6940fc7964c4451a
 lake exe cache get
-lake build Solution
+lake build
+lake build Challenge Solution
 lake comparator
 ```
 
-Comparator uses [comparator.json](comparator.json) and a sandbox on supported Linux systems. The configuration requests NanoDa in addition to the Lean kernel. The four intentional proof holes in the independent Challenge are excluded from the Solution build. Each solution theorem uses only `propext`, `Classical.choice` and `Quot.sound`.
+The cache command downloads available Mathlib build artifacts. The default
+target is `Solution`. The final command uses [`comparator.json`](comparator.json)
+and requires a system supporting Comparator's sandbox.
 
-## Provenance
+To check the supplementary interpretation, use the current `main` branch
+and run
 
-Abhishek Methuku directed the formalization and maintains this repository. OpenAI Codex developed mathematical arguments for the manuscript, wrote and adapted the Lean proofs, and ran the local checks. [formalization.yaml](formalization.yaml) records the source, scope, departures from the manuscript and review status. Distributed under [Apache-2.0](LICENSE).
+```bash
+lake build Solution
+lake env lean StatementReview.lean
+```
+
+## Verification
+
+[Palomar's verification run](https://github.com/PalomarRegistry/PalomarSubmission/actions/runs/49916589375)
+passed for commit `747781e3051d3f301295ffde6940fc7964c4451a`.
+Lean's kernel and the independent NanoDa and Con-Ron checkers accepted the
+proofs. The [full preflight](https://github.com/methuku-git-hub/loose-triangle-ramsey-lean/actions/runs/49915081940)
+also passed.
+
+The four proofs use only `propext`, `Classical.choice` and `Quot.sound`.
+The verification applies to the specified commit and the four statements
+above. The [statement comparison](STATEMENT_COMPARISON.md) describes how
+they correspond to the manuscript and which auxiliary results lie outside
+their scope. The comparison was produced by an agent. Independent human
+review of the translation is still needed.
+
+## Sources and attribution
+
+The mathematical source is *Ramsey numbers of loose triangles versus cliques*
+by Ayush Basu, Abhishek Dhawan and Abhishek Methuku, dated 16 December 2026,
+Theorems 1.2, 1.3, 1.4, 3.1 and 5.1. The manuscript is private. Its PDF has
+SHA-256 `399c52a23d9a0afdbc9a2d549418d1759bb930fcb195a8178482e328dc917712`.
+
+Abhishek Methuku directed the formalization and is the responsible maintainer.
+OpenAI Codex developed the labeled-constraint and withdrawal arguments and
+the construction with fibers, wrote the Lean proofs and carried out the
+local checks, as disclosed in [`formalization.yaml`](formalization.yaml).
+
+## License and further reading
+
+The repository is licensed under [Apache 2.0](LICENSE). See the
+[statement comparison](STATEMENT_COMPARISON.md),
+[supplementary Lean check](StatementReview.lean),
+[project metadata](formalization.yaml) and
+[proof snapshot](https://github.com/methuku-git-hub/loose-triangle-ramsey-lean/tree/747781e3051d3f301295ffde6940fc7964c4451a).
