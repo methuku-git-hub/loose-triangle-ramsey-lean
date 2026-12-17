@@ -1,24 +1,35 @@
-# Ramsey numbers of loose triangles versus cliques in Lean
+# Ramsey numbers of loose cycles versus cliques in Lean
 
-This repository contains a Lean 4 and Mathlib formalization of the main results
-of *Ramsey numbers of loose triangles versus cliques*, by Ayush Basu,
-Abhishek Dhawan and Abhishek Methuku.
+This repository contains Lean 4 proofs of results from *Ramsey numbers of loose cycles versus cliques* by Ayush Basu, Abhishek Dhawan and Abhishek Methuku.
+
+The Lean proofs cover the matching bounds for loose triangles in every fixed uniformity $r\ge 3$, the independent-set bounds for triangles, and the conditional and unconditional lower bounds for longer cycles. The formalisation of the longer-cycle upper bound is in progress.
 
 ## Paper abstract
 
 An $r$-uniform loose triangle $C_3$ consists of three edges that intersect pairwise in exactly one vertex and have no vertex common to all three.
 For graphs, this is the usual triangle, and the Ramsey number $R(C_3,K_t)$ has order of magnitude $t^2/\log t$ by celebrated results of Ajtai, Komlós, and Szemerédi and of Kim.
 
-Kostochka, Mubayi, and Verstraëte proved that $R(C_3,K_t^{(r)})=O_r(t^{3/2})$ for every fixed $r\ge3$ and showed that this bound is sharp up to a logarithmic factor.
+Kostochka, Mubayi, and Verstraëte proved that $R(C_3,K_t^{(r)})=O_r(t^{3/2})$ for every fixed $r\ge 3$ and showed that this bound is sharp up to a logarithmic factor.
 Motivated by the logarithmic saving in the graph case, they conjectured in 2013 that the upper bound could be improved to $o(t^{3/2})$.
 This conjecture has since received significant attention and has been reiterated in several papers.
-We determine the order of magnitude of this Ramsey number by showing that, for every fixed $r\ge3$,
+We prove their conjecture and determine the order of magnitude of this Ramsey number by showing that, for every fixed $r\ge 3$,
 
 $$
 R(C_3,K_t^{(r)})=\Theta_r\left(\frac{t^{3/2}}{\sqrt{\log t}}\right).
 $$
 
-## The mathematical statements
+For $\ell\ge 4$, let $C_\ell$ be the $r$-uniform loose cycle obtained by adding $r-2$ new vertices to each edge of a graph cycle of length $\ell$, using distinct vertices for different edges. Kostochka, Mubayi, and Verstraëte conjectured that $R(C_5,K_t^{(r)})=O_r(t^{5/4})$.
+Méroueh proved upper bounds of $O(t^{4/3})$ for $r=3$ and $O_r(t^{3/2})$ for $r\ge 4$.
+We prove this conjecture and, more generally, show that for every fixed $r\ge 3$ and $\ell\ge 4$,
+
+$$
+R(C_\ell,K_t^{(r)})=O_{r,\ell}\left(t^{\ell/(\ell-1)}\right).
+$$
+
+This also proves a conjecture of Nie and Verstraëte on nontrivial Berge cycles.
+By their lower bound, the result is tight up to a polylogarithmic factor assuming the Erdős girth conjecture.
+
+## Loose triangles
 
 Write $K_t^{(r)}$ for the complete $r$-uniform hypergraph on $t$ vertices.
 The Ramsey number $R(C_3,K_t^{(r)})$ is the least $n$ such that every
@@ -97,11 +108,45 @@ $n^2\log n < D_r \lvert I\rvert^3$ for an independent set $I$. In the
 [degree bound](Solution.lean#L37), the hypothesis $3\lvert H\rvert\le nd$ counts each
 edge once at each of its three vertices.
 
-### Proof entry points
+## Longer cycles
 
-[`Challenge.lean`](Challenge.lean) states the five targets independently,
+A Berge cycle of length $\ell$ consists of distinct edges $e_1,\ldots,e_\ell$
+and distinct vertices $v_i\in e_i\cap e_{i+1}$, with subscripts taken
+modulo $\ell$. It is nontrivial if no vertex lies in all its edges.
+Write $\mathcal B_\ell^{(r)}$ for the family of nontrivial Berge cycles.
+In a loose cycle the displayed intersections are singletons and
+nonconsecutive edges are disjoint.
+
+For every fixed $r\ge 3$ and $\ell\ge 4$, let $a=\lceil 3(\ell-1)/2\rceil$.
+The [unconditional lower bound](Solution.lean#L89) is
+
+$$
+R(C_\ell,K_t^{(r)})\ge R(\mathcal B_\ell^{(r)},K_t^{(r)})
+=\Omega_{r,\ell}\left((t/\log t)^{a/(a-1)}\right).
+$$
+
+* [Theorem 1.8](Solution.lean#L69) gives exponent $1/(1-\gamma)$
+  if, for all large $N$, there is an $N$-vertex graph of girth greater
+  than $2\ell$ with at least $cN^{1+\gamma}$ edges, where $0<\gamma<1$ and $c>0$.
+* [The graph construction](Solution.lean#L82) proves this hypothesis for
+  $\gamma=1/a$ and $c=1/16$. It uses polynomial matrices over finite fields.
+* [Corollary 1.9](Solution.lean#L89) combines the two. For every sufficiently
+  large $t$ the same $r$-graph avoids both kinds of cycle and has no independent
+  set of size $t$.
+
+Theorems 1.6 and 1.7 on the upper bound are still in progress.
+The [reduction](LooseRamsey/ReduceCycle.lean),
+[block sampling](LooseRamsey/BlockSample.lean),
+[packing](LooseRamsey/Pack.lean), [comparison](LooseRamsey/Block.lean)
+and [missing-length lemma](LooseRamsey/Missing.lean) are separate Lean proofs.
+They can be built with the extra command below. They are outside the eight
+comparison targets.
+
+## Proof entry points
+
+[`Challenge.lean`](Challenge.lean) states the eight targets independently,
 with one intentional `sorry` per target. [`Solution.lean`](Solution.lean)
-imports the proofs and supplies all five declarations. Comparator checks
+imports the proofs and supplies all eight declarations. Comparator checks
 the statements and solutions in separate environments.
 
 * [`Structure.lean`](LooseRamsey/Structure.lean#L178) compresses the
@@ -137,9 +182,18 @@ the statements and solutions in separate environments.
 [`StatementReview.lean`](StatementReview.lean) also derives the fractional
 powers in the independence bound and counts vertex degrees in the
 average-degree bound. These supplementary checks are separate from the
-five targets listed in [`comparator.json`](comparator.json).
+eight targets listed in [`comparator.json`](comparator.json).
 The [statement comparison](STATEMENT_COMPARISON.md) explains the
 differences between the written construction and the Lean proof.
+
+The [cycle definitions](Challenge.lean#L99) are independent of the proofs.
+The [star construction](LooseRamsey/StarGirth.lean) excludes nontrivial
+Berge cycles. [Splitting the vertices](LooseRamsey/Split.lean),
+[counting](LooseRamsey/StarCount.lean) and
+[choosing the scale](LooseRamsey/StarScale.lean) give the transfer.
+For the graph input, [the degree calculation](LooseRamsey/Word.lean)
+and [the walk argument](LooseRamsey/Orbit.lean) imply high girth.
+[DenseGirth.lean](LooseRamsey/DenseGirth.lean) passes to all large orders.
 
 ## Building
 
@@ -166,9 +220,15 @@ To check the supplementary interpretation after building `Solution`, run
 lake env lean StatementReview.lean
 ```
 
+The supplementary upper-bound lemmas can be checked independently.
+
+```bash
+lake build LooseRamsey.ReduceCycle LooseRamsey.Pack LooseRamsey.Block LooseRamsey.Missing
+```
+
 ## Verification
 
-All five proofs were checked locally with Lean and NanoDa. They use only
+All eight proofs were checked locally with Lean. They use only
 `propext`, `Classical.choice` and `Quot.sound`. The
 [preflight workflow](https://github.com/methuku-git-hub/loose-triangle-ramsey-lean/actions/workflows/palomar.yml)
 reports the result for each commit on `main`. A preflight is separate from
@@ -177,14 +237,15 @@ and remains subject to author review.
 
 ## Sources and attribution
 
-The mathematical source is *Ramsey numbers of loose triangles versus cliques*
+The mathematical source is *Ramsey numbers of loose cycles versus cliques*
 by Ayush Basu, Abhishek Dhawan and Abhishek Methuku, dated 16 December 2026,
-Theorems 1.2, 1.3, 1.4, 3.1, 5.1 and 6.1. The manuscript is private. Its PDF has
-SHA-256 `c949be885e96f76e0d0f80f5f3f62b6e91e86403722d4cd623366c9105f2d438`.
+Theorems 1.2, 1.3, 1.4, 1.8, 3.1, 10.1 and 11.1 and Corollary 1.9.
+The private TeX source has SHA-256 `65aa229381815392360b1618f3add5dd299c44dff9c67b99d1883d4f2c25dabd`.
 
 Abhishek Methuku directed the formalization and is the responsible maintainer.
 OpenAI Codex developed the labeled-constraint and withdrawal arguments and
-the construction with fibers, wrote the Lean proofs and carried out the
+the construction with fibers. Codex wrote the Lean proofs, including the
+polynomial-matrix proof of the graph input, and carried out the
 local checks, as disclosed in [`formalization.yaml`](formalization.yaml).
 
 ## License and further reading

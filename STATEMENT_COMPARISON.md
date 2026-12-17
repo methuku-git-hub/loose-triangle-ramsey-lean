@@ -1,16 +1,14 @@
 # Comparison of the main theorems with the manuscript
 
 This comparison was prepared by OpenAI Codex for author review. It covers
-the five declarations in [`Solution.lean`](Solution.lean). It records what
+the eight declarations in [`Solution.lean`](Solution.lean). It records what
 they imply and how the proofs differ from the manuscript.
 
-The source is *Ramsey numbers of loose triangles versus cliques*, by Ayush
+The source is *Ramsey numbers of loose cycles versus cliques*, by Ayush
 Basu, Abhishek Dhawan and Abhishek Methuku, dated 16 December 2026. The
-manuscript PDF has SHA-256
-`c949be885e96f76e0d0f80f5f3f62b6e91e86403722d4cd623366c9105f2d438`.
-The corresponding `Ramsey.tex` has SHA-256
-`d0dfe6125e915e3b91f44577183b8810c4ed59b4053ed72896447b2886d331df`.
-Neither file is distributed here.
+manuscript TeX source has SHA-256
+`65aa229381815392360b1618f3add5dd299c44dff9c67b99d1883d4f2c25dabd`.
+It is not distributed with the formalisation.
 
 ## Statements
 
@@ -26,8 +24,11 @@ set containing no edge.
 | Theorem 1.2, `thm:Ramsey` | [`ramsey_upper`](Solution.lean#L19) | For fixed $r\ge3$, one $C>0$ works for all $t\ge3$. The order $n$ is chosen before the red edge family. A blue clique is an independent set of size exactly $t$. |
 | Theorems 1.3 and 3.1, `thm:main` and `thm:main2` | [`independence_bound`](Solution.lean#L29) | The edge sizes can vary from $3$ to $r$. The constant $D$ depends only on $r$. Taking cube roots gives the stated bound with $c_r=D^{-1/3}$. Lean includes $n=2$ and proves a strict inequality. |
 | Theorem 1.4, `thm:degree` | [`degree_bound`](Solution.lean#L37) | A single $a>0$ works for all real $d\ge2$. For $n>0$, the sum of the degrees is three times the number of triples. For $n=0$, the bound holds with the empty set. |
-| Theorem 5.1, `thm:lower` | [`ramsey_lower`](Solution.lean#L45) | For every sufficiently large integer $t$ the same finite 3-graph has both exclusions and has no independent $t$-set. Its order is at least $2^{-19}t^{3/2}/\sqrt{\log t}$. |
-| Theorem 6.1, `thm:all-lower` | [`ramsey_lower_all`](Solution.lean#L60) | For each $r\ge3$ there are $c_r>0$ and $t_0(r)$ such that for every integer $t\ge t_0(r)$ one $r$-graph on at least $c_r t^{3/2}/\sqrt{\log t}$ vertices has no loose triangle and no independent $t$-set. |
+| Theorem 10.1, `thm:lower` | [`ramsey_lower`](Solution.lean#L45) | For every sufficiently large integer $t$ the same finite 3-graph has both exclusions and has no independent $t$-set. Its order is at least $2^{-19}t^{3/2}/\sqrt{\log t}$. |
+| Theorem 11.1, `thm:all-lower` | [`ramsey_lower_all`](Solution.lean#L60) | For each $r\ge3$ there are $c_r>0$ and $t_0(r)$ such that for every integer $t\ge t_0(r)$ one $r$-graph on at least $c_r t^{3/2}/\sqrt{\log t}$ vertices has no loose triangle and no independent $t$-set. |
+| Theorem 1.8, `thm:girth` | [`girth_transfer`](Solution.lean#L69) | The graph hypothesis is explicit. The two excluded families are handled simultaneously. |
+| Graph input preceding Corollary 1.9 | [`graphs_of_large_girth`](Solution.lean#L82) | The density is obtained with constant $1/16$ for every sufficiently large integer $N$. |
+| Corollary 1.9, `cor:lower` | [`cycle_lower`](Solution.lean#L89) | Includes the graph construction. The exponent uses real division. |
 | Stronger triangle exclusion, `eq: triangle def CM LP` | [`Strong`](Challenge.lean#L39) | If $xy,yz,zx$ lie respectively in edges $e,f,g$, one of $x,y,z$ lies in all three. Repeated edges satisfy this condition automatically. [`free_of_strong`](LooseRamsey/Bridge.lean#L24) deduces ordinary loose-triangle-freeness. |
 
 ## Interpreting the Ramsey bounds
@@ -49,7 +50,7 @@ loose triangle or a blue $t$-clique is [`number r t`](StatementReview.lean#L32).
 $$2^{-19}\frac{t^{3/2}}{\sqrt{\log t}} < R(C_3,K_t^{(3)}) \le C\frac{t^{3/2}}{\sqrt{\log t}}.$$
 
 [`all_uniformities`](StatementReview.lean#L195) applies the same restriction
-argument to Theorem 6.1. It proves that for each $r\ge3$ there exist
+argument to Theorem 11.1. It proves that for each $r\ge3$ there exist
 $c,C>0$ and $t_0$ such that for every integer $t\ge t_0$ the least forcing
 order exists and
 
@@ -67,7 +68,7 @@ gives [Theorem 1.4](StatementReview.lean#L181) with the average written
 explicitly as this sum divided by the number of vertices.
 
 These supplementary lemmas use `Solution` and can be checked separately.
-The five targets in [`comparator.json`](comparator.json) do not depend on them.
+The eight targets in [`comparator.json`](comparator.json) do not depend on them.
 
 ## Upper bound
 
@@ -120,8 +121,8 @@ every sufficiently large $t$.
 
 ## Lower bound for every fixed uniformity
 
-The proof of [Theorem 6.1](LooseRamsey/Scales.lean#L171) is unconditional.
-It uses variants of the auxiliary arguments in Section 6. The constants
+The proof of [Theorem 11.1](LooseRamsey/Scales.lean#L171) is unconditional.
+It uses variants of the auxiliary arguments in Section 11. The constants
 in the intermediate statements differ, so verification of this theorem
 does not by itself verify the individual lemmas as printed.
 
@@ -130,7 +131,7 @@ does not by itself verify the individual lemmas as printed.
 Put $d=12r+23$, $D=s^{2d}$ and $h=s^4$. A block consists of the pairs
 $(x,y)$ with $x\in\{0,\ldots,s^2-1\}^d$ and $0\le y<h$.
 The [four-prime construction](LooseRamsey/Residues.lean#L149) uses the
-same residue condition as Lemma 6.2. The proof in
+same residue condition as Lemma 11.2. The proof in
 [`Blocks.lean`](LooseRamsey/Blocks.lean#L308) is deterministic.
 Join two vertices in a graph if they have already occurred together in
 a chosen edge. No two vertices of the next edge may have a common neighbor
@@ -181,5 +182,79 @@ The [finite construction](LooseRamsey/Construction.lean#L21) combines
 the line counts and the union bound. The
 [choice of scales](LooseRamsey/Scales.lean#L171) supplies a prime and
 integer parameters for each sufficiently large $t$, preserving the
-factor $1/\sqrt{\log t}$. The stronger exclusion in Theorem 5.1 remains
+factor $1/\sqrt{\log t}$. The stronger exclusion in Theorem 10.1 remains
 a separate assertion for triples.
+
+## Longer cycles
+
+### Meaning of the statements
+
+[The cycle predicate](Challenge.lean#L99) uses the selected edges as
+vertices of an auxiliary directed graph. Each of the $\ell$ distinct
+junctions gives one arc between distinct edges containing it. Taking
+a singleton and its complement in the directed cut condition shows
+that each edge has at least one outgoing and one incoming arc. Since
+there are $\ell$ edges and $\ell$ arcs, both degrees equal one.
+The cut condition puts all edges on a single cycle. Conversely,
+orienting a cyclic ordering gives these data and satisfies every cut.
+For a loose cycle, every intersection must be accounted for by a junction
+of the two edges. For $\ell\ge 3$ no two arcs can then have the same
+unordered ends. A nontrivial Berge cycle requires an empty common
+intersection. [The implication](LooseRamsey/Cycles.lean#L39) is proved in Lean.
+
+For graphs, [the girth condition](Challenge.lean#L119) rules out a
+nonempty set of at most $2\ell$ vertices with induced minimum degree
+at least two. A cycle of length at most $2\ell$ would be such a set.
+Conversely, in such a set a walk that never immediately reverses an edge
+must repeat a vertex. Its shortest repeated segment yields a cycle.
+[Walk.lean](LooseRamsey/Walk.lean) makes this argument precise.
+
+The lower bounds give an $r$-graph on $N$ vertices with no forbidden
+cycle and no independent $t$-set. Coloring exactly its edges red gives a
+counterexample on $N$ vertices, and restricting to any smaller order
+preserves both exclusions.
+
+### Transfer and graph construction
+
+The graph hypothesis of Theorem 1.8 counts edges by half the sum of degrees.
+[Split.lean](LooseRamsey/Split.lean) normalizes the degrees of a bipartite
+incidence relation. [StarGirth.lean](LooseRamsey/StarGirth.lean) shows
+that a nontrivial Berge cycle in the stars would give a set of at most
+$2\ell$ graph vertices inducing minimum degree two. The probability and
+parameter estimates in [StarCount.lean](LooseRamsey/StarCount.lean) and
+[StarScale.lean](LooseRamsey/StarScale.lean) give the claimed power
+$1/(1-\gamma)$ for every sufficiently large integer $t$.
+
+The manuscript invokes the construction of Lazebnik, Ustimenko and Woldar.
+The formalisation proves the needed graph bound directly. Put
+$k=\lfloor\ell/2\rfloor$ and $u=\lceil\ell/2\rceil$. Each edge comes from
+a polynomial matrix of determinant one with rows $(A,B)$ and $(XC,D)$,
+where $A(0)=D(0)=1$. Retain $A,D$ modulo $X^{k+1}$, $B$ modulo $X^u$
+and $C$ modulo $X^k$. The determinant determines the retained part of $D$.
+Normalizing one of the two off-diagonal constants leaves $2k+u-1$ free
+coordinates per vertex. Each vertex has at least $q$ neighbors over
+the field of order $q$.
+
+A cycle of length $2m$ yields $m$ pairs of nonzero elementary row
+operations. For their product $M$, [Word.lean](LooseRamsey/Word.lean)
+proves that the polynomial $\mathrm{tr}(M)-2$ has degree $m$.
+Returning to the original edge forces $X^{k+u+1}$ to divide it,
+by $\mathrm{tr}(M)-2=-\det(M-I)$. This rules out $m\le\ell$.
+[Orbit.lean](LooseRamsey/Orbit.lean) verifies the passage from a walk
+to these operations, including the choice of starting side.
+
+Let $a=2k+u-1=\lceil3(\ell-1)/2\rceil$. For every sufficiently large $N$,
+[DenseGirth.lean](LooseRamsey/DenseGirth.lean) chooses a prime
+$N^{1/a}/4\le q\le N^{1/a}/2$. Each copy uses at most $2q^a$ vertices.
+Packing whole copies leaves at least half of the $N$ vertices of degree
+at least $q$, giving at least $N^{1+1/a}/16$ edges. Substituting
+$\gamma=1/a$ in the transfer proves Corollary 1.9.
+
+### Upper-bound lemmas outside the comparison
+
+The full proofs of Theorems 1.6 and 1.7 remain in progress.
+The reduction uses minimal sets whose pairs can be realized while
+avoiding a bounded exterior set. It proves the required codegree bounds
+and lifts paths before closing them into loose cycles. The sampling,
+backward packing, comparison and missing-length proofs are checked
+separately. These lemmas alone do not imply the claimed upper bound.

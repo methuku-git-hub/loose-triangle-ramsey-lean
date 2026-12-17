@@ -2,13 +2,13 @@ module
 
 public import LooseRamsey.Upper
 public import LooseRamsey.Scales
-
+public import LooseRamsey.CycleLower
 public section
 
 /-!
-# Ramsey numbers of loose triangles versus cliques
+# Ramsey numbers of loose cycles versus cliques
 
-The five results selected for comparison. The proofs do not import Challenge.
+The eight results selected for comparison. The proofs do not import Challenge.
 -/
 
 namespace LooseRamsey
@@ -39,7 +39,7 @@ theorem degree_bound :
       2 ≤ d → 3 * (H.card:ℝ) ≤ Fintype.card V * d → (∀ e ∈ H, e.card = 3) → Free H →
       ∃ I : Finset V, Indept H I ∧ a * Fintype.card V * √(log d / d) ≤ I.card := degree
 
-/-- Theorem 5.1. For every sufficiently large t there is a 3-graph of the
+/-- Theorem 10.1. For every sufficiently large t there is a 3-graph of the
 indicated order with no loose triangle and no independent t-set.
 We also assert the stronger exclusion Strong on that very same hypergraph. -/
 theorem ramsey_lower :
@@ -54,7 +54,7 @@ theorem ramsey_lower :
     obtain ⟨V,f,hv,ex⟩ := h t ht
     exact ⟨V,f,inferInstance,hv,realize ex⟩
 
-/-- Theorem 6.1. For each fixed r ≥ 3 we obtain the matching lower bound
+/-- Theorem 11.1. For each fixed r ≥ 3 we obtain the matching lower bound
 for every sufficiently large integer t. Both the positive constant and
 the threshold may depend on r. -/
 theorem ramsey_lower_all (r : ℕ) (r3 : 3 ≤ r) :
@@ -63,5 +63,34 @@ theorem ramsey_lower_all (r : ℕ) (r3 : 3 ≤ r) :
         c * ((t:ℝ) * √t / √(log t)) ≤ Fintype.card V ∧
         ∃ H : Family V, (∀ e ∈ H, e.card = r) ∧ Free H ∧
           ∀ S : Finset V, S.card = t → ¬ Indept H S := Higher.all_r r r3
+
+/-- Theorem 1.8. The graph-density assumption is quantified over all
+sufficiently large vertex counts. The two exclusions hold simultaneously. -/
+theorem girth_transfer (r l : ℕ) (g c : ℝ) (r3 : 3 ≤ r) (l4 : 4 ≤ l) (g0 : 0 < g) (g1 : g < 1)
+    (hc : 0 < c)
+    (graphs : ∃ n₀ : ℕ, ∀ N : ℕ, n₀ ≤ N →
+      ∃ G : Fin N → Finset (Fin N), GirthAbove G (2*l) ∧
+        2*c*(N:ℝ)^((1:ℝ)+g) ≤ ∑ v, ((G v).card:ℝ)) :
+    ∃ a : ℝ, 0 < a ∧ ∃ t₀ : ℕ, ∀ t : ℕ, t₀ ≤ t →
+      ∃ N : ℕ, a * ((t:ℝ)/log t)^((1:ℝ)/(1-g)) ≤ N ∧
+      ∃ H : Family (Fin N), (∀ e ∈ H, e.card = r) ∧
+        ¬NontrivialBerge H l ∧ ¬HasLoose H l ∧
+        ∀ S : Finset (Fin N), S.card = t → ¬Indept H S := Stars.transfer r3 l4 g0 g1 hc graphs
+
+/-- Graph input to Corollary 1.9. The integer a is the ceiling of
+3(l-1)/2. The sum of the degrees counts each edge twice. -/
+theorem graphs_of_large_girth (l a : ℕ) (hl : 4 ≤ l) (ha : a = (3*(l-1)+1)/2) :
+    ∃ n₀ : ℕ, ∀ N : ℕ, n₀ ≤ N →
+      ∃ G : Fin N → Finset (Fin N), GirthAbove G (2*l) ∧
+        2*(1/16:ℝ)*(N:ℝ)^((1:ℝ)+1/(a:ℝ)) ≤ ∑ v, ((G v).card:ℝ) := Girth.dense l a hl ha
+
+/-- Corollary 1.9. The lower bound is unconditional for every fixed
+uniformity r at least three and every fixed length l at least four. -/
+theorem cycle_lower (r l a : ℕ) (r3 : 3 ≤ r) (l4 : 4 ≤ l) (ha : a = (3*(l-1)+1)/2) :
+    ∃ c : ℝ, 0 < c ∧ ∃ t₀ : ℕ, ∀ t : ℕ, t₀ ≤ t →
+      ∃ N : ℕ, c * ((t:ℝ)/log t)^((a:ℝ)/(a-1:ℝ)) ≤ N ∧
+      ∃ H : Family (Fin N), (∀ e ∈ H, e.card = r) ∧
+        ¬NontrivialBerge H l ∧ ¬HasLoose H l ∧
+        ∀ S : Finset (Fin N), S.card = t → ¬Indept H S := Girth.lower r l a r3 l4 ha
 
 end LooseRamsey

@@ -1,18 +1,33 @@
 version: "v0.4"
 project:
-  name: "Ramsey numbers of loose triangles versus cliques"
+  name: "Ramsey numbers of loose cycles versus cliques"
   description: |-
+    The Lean proofs cover the matching bounds for loose triangles in every fixed uniformity $r\ge 3$, the independent-set bounds for triangles, and the conditional and unconditional lower bounds for longer cycles. The formalisation of the longer-cycle upper bound is in progress.
+
+    Paper abstract
+
     An $r$-uniform loose triangle $C_3$ consists of three edges that intersect pairwise in exactly one vertex and have no vertex common to all three.
     For graphs, this is the usual triangle, and the Ramsey number $R(C_3,K_t)$ has order of magnitude $t^2/\log t$ by celebrated results of Ajtai, Komlós, and Szemerédi and of Kim.
 
-    Kostochka, Mubayi, and Verstraëte proved that $R(C_3,K_t^{(r)})=O_r(t^{3/2})$ for every fixed $r\ge3$ and showed that this bound is sharp up to a logarithmic factor.
+    Kostochka, Mubayi, and Verstraëte proved that $R(C_3,K_t^{(r)})=O_r(t^{3/2})$ for every fixed $r\ge 3$ and showed that this bound is sharp up to a logarithmic factor.
     Motivated by the logarithmic saving in the graph case, they conjectured in 2013 that the upper bound could be improved to $o(t^{3/2})$.
     This conjecture has since received significant attention and has been reiterated in several papers.
-    We determine the order of magnitude of this Ramsey number by showing that, for every fixed $r\ge3$,
+    We prove their conjecture and determine the order of magnitude of this Ramsey number by showing that, for every fixed $r\ge 3$,
 
     $$
     R(C_3,K_t^{(r)})=\Theta_r\left(\frac{t^{3/2}}{\sqrt{\log t}}\right).
     $$
+
+    For $\ell\ge 4$, let $C_\ell$ be the $r$-uniform loose cycle obtained by adding $r-2$ new vertices to each edge of a graph cycle of length $\ell$, using distinct vertices for different edges. Kostochka, Mubayi, and Verstraëte conjectured that $R(C_5,K_t^{(r)})=O_r(t^{5/4})$.
+    Méroueh proved upper bounds of $O(t^{4/3})$ for $r=3$ and $O_r(t^{3/2})$ for $r\ge 4$.
+    We prove this conjecture and, more generally, show that for every fixed $r\ge 3$ and $\ell\ge 4$,
+
+    $$
+    R(C_\ell,K_t^{(r)})=O_{r,\ell}\left(t^{\ell/(\ell-1)}\right).
+    $$
+
+    This also proves a conjecture of Nie and Verstraëte on nontrivial Berge cycles.
+    By their lower bound, the result is tight up to a polylogarithmic factor assuming the Erdős girth conjecture.
   authors: ["Abhishek Methuku"]
   responsible_maintainers: ["Abhishek Methuku"]
   license: "Apache-2.0"
@@ -20,23 +35,23 @@ classification:
   arxiv: ["math.CO"]
   msc2020: ["05C55", "05C65", "05D10"]
 sources:
-  - title: "Ramsey numbers of loose triangles versus cliques"
+  - title: "Ramsey numbers of loose cycles versus cliques"
     type: "paper"
     relationship: "formalizes"
     authors: ["Ayush Basu", "Abhishek Dhawan", "Abhishek Methuku"]
-    location: "Manuscript dated 16 December 2026, Theorems 1.2, 1.3, 1.4, 3.1, 5.1 and 6.1"
+    location: "Manuscript dated 16 December 2026, Theorems 1.2, 1.3, 1.4, 1.8, 3.1, 10.1 and 11.1 and Corollary 1.9"
     note: >-
-      The manuscript is not bundled with the code. The target PDF has SHA-256
-      c949be885e96f76e0d0f80f5f3f62b6e91e86403722d4cd623366c9105f2d438.
-      The README states the mathematical results in full.
+      The private manuscript TeX source has SHA-256
+      65aa229381815392360b1618f3add5dd299c44dff9c67b99d1883d4f2c25dabd.
+      The README gives the results and describes the scope.
 status:
   scope: >-
-    The five declarations prove both Ramsey bounds for every fixed r at
-    least three, the independence bound in mixed ranks, the degree bound
-    for triples and the stronger triangle exclusion for the construction
-    in uniformity three. The supplementary check derives the bounds for
-    the least forcing order. The auxiliary inclusion probabilities in the
-    upper-bound argument lie outside the comparison.
+    The eight declarations prove the matching Ramsey bounds for loose
+    triangles, two independence bounds, the stronger exclusion for
+    triples, the transfer from graphs of large girth, the graph density
+    bound and the unconditional lower bound for longer cycles.
+    The upper bounds for longer cycles in Theorems 1.6 and 1.7 remain
+    in progress and are outside this comparison.
   sorry_count: 0
   sorry_in_definitions: 0
   axioms: ["propext", "Classical.choice", "Quot.sound"]
@@ -66,6 +81,21 @@ status:
       sorry_count: 0
       axioms: ["propext", "Classical.choice", "Quot.sound"]
       comparator_config: "comparator.json"
+    - declaration: "LooseRamsey.girth_transfer"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "LooseRamsey.graphs_of_large_girth"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "LooseRamsey.cycle_lower"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
 automation:
   methods:
     - method: "agent"
@@ -75,7 +105,8 @@ automation:
         Abhishek Methuku directed the work. OpenAI Codex developed the
         labeled-constraint and withdrawal arguments and the construction
         with fibers, checked the manuscript arguments, and produced the
-        Lean formalization using Mathlib, Lake and Comparator.
+        Lean formalization using Mathlib, Lake and Comparator. Codex also
+        developed a polynomial-matrix proof of the graph input in Lean.
       cost:
         spend_usd: "not tracked"
 fidelity:
@@ -90,13 +121,13 @@ fidelity:
     For general r a deterministic packing argument supplies the internal
     edges. An affine map places the centers and commuting averages give
     the variance estimate. The auxiliary constants and boxes are adjusted
-    as detailed in STATEMENT_COMPARISON.md.
+    as detailed in STATEMENT_COMPARISON.md. For longer cycles the
+    graph density estimate cited in the paper is proved directly.
 review:
   status: "agent-reviewed"
   notes: >-
-    Codex compared the five statements with the manuscript and checked
-    them on Lean 4.35.0 with Comparator and NanoDa. No independent human
-    review of the Lean translation is claimed.
+    Codex compared the eight statements with the manuscript and checked
+    them in Lean 4.35.0. The translation awaits independent human review.
 alignment:
   namespace: "LooseRamsey"
   statements:
@@ -115,13 +146,28 @@ alignment:
       module: "Solution"
       status: "proved"
       note: "The real upper bound on average degree is arbitrary from two onwards."
-    - source: "Theorem 5.1, 16 December 2026"
+    - source: "Theorem 10.1, 16 December 2026"
       lean: "LooseRamsey.ramsey_lower"
       module: "Solution"
       status: "proved"
       note: "The absolute lower-bound constant is 2^(-19), for all sufficiently large t."
-    - source: "Theorem 6.1, 16 December 2026"
+    - source: "Theorem 11.1, 16 December 2026"
       lean: "LooseRamsey.ramsey_lower_all"
       module: "Solution"
       status: "proved"
       note: "The positive constant and threshold are chosen after r and before t."
+    - source: "Theorem 1.8, 16 December 2026"
+      lean: "LooseRamsey.girth_transfer"
+      module: "Solution"
+      status: "proved"
+      note: "The density hypothesis is quantified over all sufficiently large orders."
+    - source: "Graph input to Corollary 1.9, 16 December 2026"
+      lean: "LooseRamsey.graphs_of_large_girth"
+      module: "Solution"
+      status: "proved"
+      note: "The graph construction is included with density constant 1/16."
+    - source: "Corollary 1.9, 16 December 2026"
+      lean: "LooseRamsey.cycle_lower"
+      module: "Solution"
+      status: "proved"
+      note: "Both cycle exclusions and the absence of independent t-sets hold on the same hypergraph."

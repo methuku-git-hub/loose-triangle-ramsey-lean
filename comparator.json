@@ -6,7 +6,10 @@
     "LooseRamsey.independence_bound",
     "LooseRamsey.degree_bound",
     "LooseRamsey.ramsey_lower",
-    "LooseRamsey.ramsey_lower_all"
+    "LooseRamsey.ramsey_lower_all",
+    "LooseRamsey.girth_transfer",
+    "LooseRamsey.graphs_of_large_girth",
+    "LooseRamsey.cycle_lower"
   ],
   "definition_names": [],
   "permitted_axioms": [
