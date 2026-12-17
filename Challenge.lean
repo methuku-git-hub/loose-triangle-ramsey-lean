@@ -152,4 +152,25 @@ theorem cycle_lower (r l a : ℕ) (r3 : 3 ≤ r) (l4 : 4 ≤ l) (ha : a = (3*(l-
         ∀ S : Finset (Fin N), S.card = t → ¬Indept H S := by
   sorry
 
+/-- Theorem 1.7. Mixed edge sizes from three to r are permitted. -/
+theorem cycle_independence (r l : ℕ) (r3 : 3 ≤ r) (l4 : 4 ≤ l) :
+    ∃ c : ℝ, 0 < c ∧ ∀ (V : Type) [Fintype V] [DecidableEq V] (H : Family V),
+      Rank H r → ¬HasLoose H l → ∃ I : Finset V, Indept H I ∧
+        c*(Fintype.card V:ℝ)^((1:ℝ)-1/l) ≤ I.card := by
+  sorry
+
+/-- Theorem 1.6. The constant may depend on r and l, and works for every t ≥ 3. -/
+theorem cycle_upper (r l : ℕ) (r3 : 3 ≤ r) (l4 : 4 ≤ l) :
+    ∃ C : ℝ, 0 < C ∧ ∀ t : ℕ, 3 ≤ t → ∃ n : ℕ, (n:ℝ) ≤ C*(t:ℝ)^((l:ℝ)/(l-1:ℝ)) ∧
+      ∀ H : Family (Fin n), (∀ e ∈ H, e.card = r) → ¬HasLoose H l →
+        ∃ S : Finset (Fin n), S.card = t ∧ Indept H S :=by
+  sorry
+
+/-- The upper bound for nontrivial Berge cycles, including length three. -/
+theorem berge_upper (r l : ℕ) (r3 : 3 ≤ r) (l3 : 3 ≤ l) :
+    ∃ C : ℝ, 0 < C ∧ ∀ t : ℕ, 3 ≤ t → ∃ n : ℕ, (n:ℝ) ≤ C*(t:ℝ)^((l:ℝ)/(l-1:ℝ)) ∧
+      ∀ H : Family (Fin n), (∀ e ∈ H, e.card = r) → ¬NontrivialBerge H l →
+        ∃ S : Finset (Fin n), S.card = t ∧ Indept H S := by
+  sorry
+
 end LooseRamsey

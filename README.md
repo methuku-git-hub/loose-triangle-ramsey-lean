@@ -2,7 +2,7 @@
 
 This repository contains Lean 4 proofs of results from *Ramsey numbers of loose cycles versus cliques* by Ayush Basu, Abhishek Dhawan and Abhishek Methuku.
 
-The Lean proofs cover the matching bounds for loose triangles in every fixed uniformity $r\ge 3$, the independent-set bounds for triangles, and the conditional and unconditional lower bounds for longer cycles. The formalisation of the longer-cycle upper bound is in progress.
+The Lean proofs cover the matching Ramsey bounds for loose triangles in every fixed uniformity $r\ge 3$, the upper and lower bounds for longer loose cycles, the independent-set bounds, and the Ramsey bounds for nontrivial Berge cycles.
 
 ## Paper abstract
 
@@ -35,7 +35,7 @@ Write $K_t^{(r)}$ for the complete $r$-uniform hypergraph on $t$ vertices.
 The Ramsey number $R(C_3,K_t^{(r)})$ is the least $n$ such that every
 red/blue coloring of the $r$-subsets of an $n$-element set contains a red
 loose triangle or a blue copy of $K_t^{(r)}$.
-The [upper bound](Solution.lean#L19) and [lower bound](Solution.lean#L60)
+The [upper bound](Solution.lean#L21) and [lower bound](Solution.lean#L62)
 hold for every fixed $r\ge3$. The supplementary theorem
 [`all_uniformities`](StatementReview.lean#L195) gives the two bounds
 directly for this least integer.
@@ -60,7 +60,7 @@ set of finite subsets of `V`. Take the red sets as the edges of `H`.
 [`Indept H S`](Challenge.lean#L32) says that `S` is independent. The independent
 sets of size $t$ are exactly the blue $t$-cliques.
 
-The [upper bound](Solution.lean#L19) chooses the constant after $r$ and before
+The [upper bound](Solution.lean#L21) chooses the constant after $r$ and before
 $t$, and the order $n$ before the coloring. Lean writes $t^{3/2}$ as `(t:ℝ) * √t`.
 
 ```lean
@@ -71,7 +71,7 @@ theorem ramsey_upper (r : ℕ) (r3 : 3 ≤ r) :
           ∃ S : Finset (Fin n), S.card = t ∧ Indept H S := ramsey r r3
 ```
 
-The [lower bound for all uniformities](Solution.lean#L60) gives a finite
+The [lower bound for all uniformities](Solution.lean#L62) gives a finite
 $r$-graph with no loose triangle and no independent $t$-set. Both the positive
 constant and the threshold for $t$ depend only on $r$.
 
@@ -84,7 +84,7 @@ theorem ramsey_lower_all (r : ℕ) (r3 : 3 ≤ r) :
           ∀ S : Finset V, S.card = t → ¬ Indept H S := Higher.all_r r r3
 ```
 
-For $r=3$ the [separate construction](Solution.lean#L45) gives the explicit
+For $r=3$ the [separate construction](Solution.lean#L47) gives the explicit
 constant $2^{-19}$ and satisfies a stronger exclusion [`Strong H`](Challenge.lean#L39). Whenever three distinct vertices
 $x,y,z$ have their pairs $xy,yz,zx$ in edges $e,f,g$, respectively, at least
 one of $x,y,z$ belongs to all three edges.
@@ -103,9 +103,9 @@ theorem ramsey_lower :
     exact ⟨V,f,inferInstance,hv,realize ex⟩
 ```
 
-The [independence bound](Solution.lean#L29) uses the cubed inequality
+The [independence bound](Solution.lean#L31) uses the cubed inequality
 $n^2\log n < D_r \lvert I\rvert^3$ for an independent set $I$. In the
-[degree bound](Solution.lean#L37), the hypothesis $3\lvert H\rvert\le nd$ counts each
+[degree bound](Solution.lean#L39), the hypothesis $3\lvert H\rvert\le nd$ counts each
 edge once at each of its three vertices.
 
 ## Longer cycles
@@ -117,36 +117,43 @@ Write $\mathcal B_\ell^{(r)}$ for the family of nontrivial Berge cycles.
 In a loose cycle the displayed intersections are singletons and
 nonconsecutive edges are disjoint.
 
-For every fixed $r\ge 3$ and $\ell\ge 4$, let $a=\lceil 3(\ell-1)/2\rceil$.
-The [unconditional lower bound](Solution.lean#L89) is
+For every fixed $r\ge 3$ and $\ell\ge 4$, [Theorem 1.6](Solution.lean#L105)
+gives a constant $C=C(r,\ell)$ such that for every $t\ge 3$,
+
+$$
+R(C_\ell,K_t^{(r)})\le C t^{\ell/(\ell-1)}.
+$$
+
+In particular, $R(C_5,K_t^{(r)})=O_r(t^{5/4})$. The proof uses
+[Theorem 1.7](Solution.lean#L99). Every $n$-vertex hypergraph with
+edge sizes between $3$ and $r$ and no loose cycle of length $\ell$ has
+an independent set of size at least $c_{r,\ell}n^{1-1/\ell}$.
+The [nontrivial Berge cycle bound](Solution.lean#L112) gives
+$R(\mathcal B_\ell^{(r)},K_t^{(r)})=O_{r,\ell}(t^{\ell/(\ell-1)})$
+for all $\ell\ge 3$.
+
+For the lower bound, let $a=\lceil 3(\ell-1)/2\rceil$ and $\ell\ge 4$.
+The [unconditional lower bound](Solution.lean#L91) is
 
 $$
 R(C_\ell,K_t^{(r)})\ge R(\mathcal B_\ell^{(r)},K_t^{(r)})
 =\Omega_{r,\ell}\left((t/\log t)^{a/(a-1)}\right).
 $$
 
-* [Theorem 1.8](Solution.lean#L69) gives exponent $1/(1-\gamma)$
+* [Theorem 1.8](Solution.lean#L71) gives exponent $1/(1-\gamma)$
   if, for all large $N$, there is an $N$-vertex graph of girth greater
   than $2\ell$ with at least $cN^{1+\gamma}$ edges, where $0<\gamma<1$ and $c>0$.
-* [The graph construction](Solution.lean#L82) proves this hypothesis for
+* [The graph construction](Solution.lean#L84) proves this hypothesis for
   $\gamma=1/a$ and $c=1/16$. It uses polynomial matrices over finite fields.
-* [Corollary 1.9](Solution.lean#L89) combines the two. For every sufficiently
+* [Corollary 1.9](Solution.lean#L91) combines the two. For every sufficiently
   large $t$ the same $r$-graph avoids both kinds of cycle and has no independent
   set of size $t$.
 
-Theorems 1.6 and 1.7 on the upper bound are still in progress.
-The [reduction](LooseRamsey/ReduceCycle.lean),
-[block sampling](LooseRamsey/BlockSample.lean),
-[packing](LooseRamsey/Pack.lean), [comparison](LooseRamsey/Block.lean)
-and [missing-length lemma](LooseRamsey/Missing.lean) are separate Lean proofs.
-They can be built with the extra command below. They are outside the eight
-comparison targets.
-
 ## Proof entry points
 
-[`Challenge.lean`](Challenge.lean) states the eight targets independently,
+[`Challenge.lean`](Challenge.lean) states the eleven targets independently,
 with one intentional `sorry` per target. [`Solution.lean`](Solution.lean)
-imports the proofs and supplies all eight declarations. Comparator checks
+imports the proofs and supplies all eleven declarations. Comparator checks
 the statements and solutions in separate environments.
 
 * [`Structure.lean`](LooseRamsey/Structure.lean#L178) compresses the
@@ -182,7 +189,7 @@ the statements and solutions in separate environments.
 [`StatementReview.lean`](StatementReview.lean) also derives the fractional
 powers in the independence bound and counts vertex degrees in the
 average-degree bound. These supplementary checks are separate from the
-eight targets listed in [`comparator.json`](comparator.json).
+eleven targets listed in [`comparator.json`](comparator.json).
 The [statement comparison](STATEMENT_COMPARISON.md) explains the
 differences between the written construction and the Lean proof.
 
@@ -194,6 +201,21 @@ Berge cycles. [Splitting the vertices](LooseRamsey/Split.lean),
 For the graph input, [the degree calculation](LooseRamsey/Word.lean)
 and [the walk argument](LooseRamsey/Orbit.lean) imply high girth.
 [DenseGirth.lean](LooseRamsey/DenseGirth.lean) passes to all large orders.
+
+The proof of the upper bound starts with the [reduction](LooseRamsey/ReduceCycle.lean)
+and [block sampling](LooseRamsey/BlockSample.lean).
+[Starts](LooseRamsey/Starts.lean) and [batches](LooseRamsey/Batches.lean)
+give a deterministic way of choosing steps. The
+[selection argument](LooseRamsey/SelectionCosts.lean) gives the cover
+alternative and assigns consistent positions to the vertices.
+[Counting terminals](LooseRamsey/Terminals.lean), [detours](LooseRamsey/Detours.lean)
+and [pruning](LooseRamsey/Pruning.lean) control the next layer.
+[Extension](LooseRamsey/Extension.lean#L602) preserves the induction hypotheses.
+[The layer count](LooseRamsey/LayerCount.lean#L420) and
+[the final proof](LooseRamsey/UpperCycles.lean#L248) give Theorem 1.7.
+[The Ramsey deduction](LooseRamsey/LayerCount.lean#L276) gives Theorem 1.6.
+The Berge case uses [the cycle implication](LooseRamsey/Cycles.lean)
+and [a separate proof for length three](LooseRamsey/Berge.lean).
 
 ## Building
 
@@ -220,15 +242,9 @@ To check the supplementary interpretation after building `Solution`, run
 lake env lean StatementReview.lean
 ```
 
-The supplementary upper-bound lemmas can be checked independently.
-
-```bash
-lake build LooseRamsey.ReduceCycle LooseRamsey.Pack LooseRamsey.Block LooseRamsey.Missing
-```
-
 ## Verification
 
-All eight proofs were checked locally with Lean. They use only
+All eleven proofs were checked locally with Lean. They use only
 `propext`, `Classical.choice` and `Quot.sound`. The
 [preflight workflow](https://github.com/methuku-git-hub/loose-triangle-ramsey-lean/actions/workflows/palomar.yml)
 reports the result for each commit on `main`. A preflight is separate from
@@ -239,7 +255,7 @@ and remains subject to author review.
 
 The mathematical source is *Ramsey numbers of loose cycles versus cliques*
 by Ayush Basu, Abhishek Dhawan and Abhishek Methuku, dated 16 December 2026,
-Theorems 1.2, 1.3, 1.4, 1.8, 3.1, 10.1 and 11.1 and Corollary 1.9.
+Theorems 1.2, 1.3, 1.4, 1.6, 1.7, 1.8, 3.1, 10.1 and 11.1 and Corollary 1.9.
 The private TeX source has SHA-256 `65aa229381815392360b1618f3add5dd299c44dff9c67b99d1883d4f2c25dabd`.
 
 Abhishek Methuku directed the formalization and is the responsible maintainer.

@@ -1,7 +1,7 @@
 # Comparison of the main theorems with the manuscript
 
 This comparison was prepared by OpenAI Codex for author review. It covers
-the eight declarations in [`Solution.lean`](Solution.lean). It records what
+the eleven declarations in [`Solution.lean`](Solution.lean). It records what
 they imply and how the proofs differ from the manuscript.
 
 The source is *Ramsey numbers of loose cycles versus cliques*, by Ayush
@@ -21,14 +21,17 @@ set containing no edge.
 | Manuscript requirement | Formal representation | Comparison |
 | --- | --- | --- |
 | Loose triangle, `eq: loose triangle def` | [`Loose` and `Free`](Challenge.lean#L24) | Each pair intersects in one vertex. An empty triple intersection forces the three intersection vertices to be distinct. With edges of size at least three, repeated edges cannot satisfy the pairwise condition. |
-| Theorem 1.2, `thm:Ramsey` | [`ramsey_upper`](Solution.lean#L19) | For fixed $r\ge3$, one $C>0$ works for all $t\ge3$. The order $n$ is chosen before the red edge family. A blue clique is an independent set of size exactly $t$. |
-| Theorems 1.3 and 3.1, `thm:main` and `thm:main2` | [`independence_bound`](Solution.lean#L29) | The edge sizes can vary from $3$ to $r$. The constant $D$ depends only on $r$. Taking cube roots gives the stated bound with $c_r=D^{-1/3}$. Lean includes $n=2$ and proves a strict inequality. |
-| Theorem 1.4, `thm:degree` | [`degree_bound`](Solution.lean#L37) | A single $a>0$ works for all real $d\ge2$. For $n>0$, the sum of the degrees is three times the number of triples. For $n=0$, the bound holds with the empty set. |
-| Theorem 10.1, `thm:lower` | [`ramsey_lower`](Solution.lean#L45) | For every sufficiently large integer $t$ the same finite 3-graph has both exclusions and has no independent $t$-set. Its order is at least $2^{-19}t^{3/2}/\sqrt{\log t}$. |
-| Theorem 11.1, `thm:all-lower` | [`ramsey_lower_all`](Solution.lean#L60) | For each $r\ge3$ there are $c_r>0$ and $t_0(r)$ such that for every integer $t\ge t_0(r)$ one $r$-graph on at least $c_r t^{3/2}/\sqrt{\log t}$ vertices has no loose triangle and no independent $t$-set. |
-| Theorem 1.8, `thm:girth` | [`girth_transfer`](Solution.lean#L69) | The graph hypothesis is explicit. The two excluded families are handled simultaneously. |
-| Graph input preceding Corollary 1.9 | [`graphs_of_large_girth`](Solution.lean#L82) | The density is obtained with constant $1/16$ for every sufficiently large integer $N$. |
-| Corollary 1.9, `cor:lower` | [`cycle_lower`](Solution.lean#L89) | Includes the graph construction. The exponent uses real division. |
+| Theorem 1.2, `thm:Ramsey` | [`ramsey_upper`](Solution.lean#L21) | For fixed $r\ge3$, one $C>0$ works for all $t\ge3$. The order $n$ is chosen before the red edge family. A blue clique is an independent set of size exactly $t$. |
+| Theorems 1.3 and 3.1, `thm:main` and `thm:main2` | [`independence_bound`](Solution.lean#L31) | The edge sizes can vary from $3$ to $r$. The constant $D$ depends only on $r$. Taking cube roots gives the stated bound with $c_r=D^{-1/3}$. Lean includes $n=2$ and proves a strict inequality. |
+| Theorem 1.4, `thm:degree` | [`degree_bound`](Solution.lean#L39) | A single $a>0$ works for all real $d\ge2$. For $n>0$, the sum of the degrees is three times the number of triples. For $n=0$, the bound holds with the empty set. |
+| Theorem 10.1, `thm:lower` | [`ramsey_lower`](Solution.lean#L47) | For every sufficiently large integer $t$ the same finite 3-graph has both exclusions and has no independent $t$-set. Its order is at least $2^{-19}t^{3/2}/\sqrt{\log t}$. |
+| Theorem 11.1, `thm:all-lower` | [`ramsey_lower_all`](Solution.lean#L62) | For each $r\ge3$ there are $c_r>0$ and $t_0(r)$ such that for every integer $t\ge t_0(r)$ one $r$-graph on at least $c_r t^{3/2}/\sqrt{\log t}$ vertices has no loose triangle and no independent $t$-set. |
+| Theorem 1.6, `thm:allcycles` | [`cycle_upper`](Solution.lean#L105) | For every $r\ge3$ and $\ell\ge4$ one constant works for every $t\ge3$. A single order $n$ works for all red $r$-graphs. |
+| Theorem 1.7, `thm:cycind` | [`cycle_independence`](Solution.lean#L99) | The constant is positive and depends only on $r,\ell$. The edge sizes can vary between $3$ and $r$. The exponent is $1-1/\ell$. |
+| Nontrivial Berge cycle bound, `sec:bergeintro` | [`berge_upper`](Solution.lean#L112) | The upper bound includes $\ell=3$, with exponent $\ell/(\ell-1)$ for every $\ell\ge3$. |
+| Theorem 1.8, `thm:girth` | [`girth_transfer`](Solution.lean#L71) | The graph hypothesis is explicit. The two excluded families are handled simultaneously. |
+| Graph input preceding Corollary 1.9 | [`graphs_of_large_girth`](Solution.lean#L84) | The density is obtained with constant $1/16$ for every sufficiently large integer $N$. |
+| Corollary 1.9, `cor:lower` | [`cycle_lower`](Solution.lean#L91) | Includes the graph construction. The exponent uses real division. |
 | Stronger triangle exclusion, `eq: triangle def CM LP` | [`Strong`](Challenge.lean#L39) | If $xy,yz,zx$ lie respectively in edges $e,f,g$, one of $x,y,z$ lies in all three. Repeated edges satisfy this condition automatically. [`free_of_strong`](LooseRamsey/Bridge.lean#L24) deduces ordinary loose-triangle-freeness. |
 
 ## Interpreting the Ramsey bounds
@@ -68,7 +71,7 @@ gives [Theorem 1.4](StatementReview.lean#L181) with the average written
 explicitly as this sum divided by the number of vertices.
 
 These supplementary lemmas use `Solution` and can be checked separately.
-The eight targets in [`comparator.json`](comparator.json) do not depend on them.
+The eleven targets in [`comparator.json`](comparator.json) do not depend on them.
 
 ## Upper bound
 
@@ -200,7 +203,7 @@ orienting a cyclic ordering gives these data and satisfies every cut.
 For a loose cycle, every intersection must be accounted for by a junction
 of the two edges. For $\ell\ge 3$ no two arcs can then have the same
 unordered ends. A nontrivial Berge cycle requires an empty common
-intersection. [The implication](LooseRamsey/Cycles.lean#L39) is proved in Lean.
+intersection. [The implication](LooseRamsey/Cycles.lean#L40) is proved in Lean.
 
 For graphs, [the girth condition](Challenge.lean#L119) rules out a
 nonempty set of at most $2\ell$ vertices with induced minimum degree
@@ -250,11 +253,58 @@ Packing whole copies leaves at least half of the $N$ vertices of degree
 at least $q$, giving at least $N^{1+1/a}/16$ edges. Substituting
 $\gamma=1/a$ in the transfer proves Corollary 1.9.
 
-### Upper-bound lemmas outside the comparison
+### Upper bounds for loose cycles and nontrivial Berge cycles
 
-The full proofs of Theorems 1.6 and 1.7 remain in progress.
-The reduction uses minimal sets whose pairs can be realized while
-avoiding a bounded exterior set. It proves the required codegree bounds
-and lifts paths before closing them into loose cycles. The sampling,
-backward packing, comparison and missing-length proofs are checked
-separately. These lemmas alone do not imply the claimed upper bound.
+The edges may have any sizes from $3$ to $r$ in the independent-set
+theorem. [The reduction](LooseRamsey/ReduceCycle.lean) keeps minimal
+sets that can be extended to edges while avoiding a bounded set of
+other vertices. It bounds the codegrees of triples and of the pairs
+that are absent from the auxiliary graph. [Lifting a path and closing
+it](LooseRamsey/Close.lean) rules out the relevant cycles.
+
+The main change to the proof of the selection lemma is the order in
+which the steps are chosen. A step is an edge with a specified start.
+Its other vertices are called outside vertices. For a positive integer
+$b$, a block of starts is either covered by lists with bounded total cost
+or supplies enough steps to extend the layer. A listed set $T$ costs
+$b^{-|T|}$. For each start, [the local argument](LooseRamsey/Batches.lean)
+takes a maximal family, with a cap of $b^2$ on the number of steps using
+a given outside vertex. The target at one start is a constant times
+$b^2$ for ordinary steps and a constant times $b^3$ for matched steps.
+
+When inserting a step, a previously used outside vertex must be eligible
+to repeat on at least one of the two steps. At a failed insertion the
+proof counts saturated vertices, light pairs, triples through two used
+vertices in large edges, and triangles in the auxiliary graph through
+the start. For the triangles, a path of length $\ell-2$ among neighbours
+of the start would close to a cycle through it. This bounds the number
+of such triangles by a constant times the number of used neighbours.
+
+The [global choice](LooseRamsey/Batches.lean) takes whole families at
+distinct starts and forbids reusing an outside pair across starts.
+If too few steps are chosen, at least half of the starts remain. A list
+of the used pairs and the local lists at these remaining starts gives
+[the cover](LooseRamsey/SelectionCosts.lean). Otherwise a common case
+is retained. A colouring of the vertices records their positions,
+the possible terminals, and eligibility to repeat. On retained steps
+a repeated vertex is eligible on both steps. This gives the properties
+needed later in the proof without the second sampling of steps in
+the manuscript. The constants depend only on $r$ and $\ell$.
+
+[The history of a layer](LooseRamsey/History.lean) records the paths
+to its terminals and the lengths forbidden between pairs of terminals.
+The [detour argument](LooseRamsey/Detours.lean) and
+[pruning](LooseRamsey/Pruning.lean) control the patterns of agreement
+on these paths. [The count of distinct terminals](LooseRamsey/Terminals.lean)
+and [the extension argument](LooseRamsey/Extension.lean) allow the layer
+to grow by a factor of at least $2b^2$ whenever a cover has not been found.
+[The final induction](LooseRamsey/UpperCycles.lean) proves the hypotheses
+of [the layer count](LooseRamsey/LayerCount.lean) and yields
+$\alpha(H)\ge c_{r,\ell} n^{1-1/\ell}$. Choosing an integer order
+large enough to force $t$ independent vertices gives Theorem 1.6.
+
+For $\ell\ge4$ the implication from a loose cycle to a nontrivial
+Berge cycle gives the same upper bound for the latter family.
+[The length-three argument](LooseRamsey/Berge.lean) uses the three
+intersection vertices of a loose triangle as junctions and bounds
+$1/\sqrt{\log t}$ by $1/\sqrt{\log 3}$ for $t\ge3$.

@@ -2,7 +2,7 @@ version: "v0.4"
 project:
   name: "Ramsey numbers of loose cycles versus cliques"
   description: |-
-    The Lean proofs cover the matching bounds for loose triangles in every fixed uniformity $r\ge 3$, the independent-set bounds for triangles, and the conditional and unconditional lower bounds for longer cycles. The formalisation of the longer-cycle upper bound is in progress.
+    The Lean proofs cover the matching Ramsey bounds for loose triangles in every fixed uniformity $r\ge 3$, the upper and lower bounds for longer loose cycles, the independent-set bounds, and the Ramsey bounds for nontrivial Berge cycles.
 
     Paper abstract
 
@@ -39,19 +39,19 @@ sources:
     type: "paper"
     relationship: "formalizes"
     authors: ["Ayush Basu", "Abhishek Dhawan", "Abhishek Methuku"]
-    location: "Manuscript dated 16 December 2026, Theorems 1.2, 1.3, 1.4, 1.8, 3.1, 10.1 and 11.1 and Corollary 1.9"
+    location: "Manuscript dated 16 December 2026, Theorems 1.2, 1.3, 1.4, 1.6, 1.7, 1.8, 3.1, 10.1 and 11.1 and Corollary 1.9"
     note: >-
       The private manuscript TeX source has SHA-256
       65aa229381815392360b1618f3add5dd299c44dff9c67b99d1883d4f2c25dabd.
       The README gives the results and describes the scope.
 status:
   scope: >-
-    The eight declarations prove the matching Ramsey bounds for loose
-    triangles, two independence bounds, the stronger exclusion for
-    triples, the transfer from graphs of large girth, the graph density
-    bound and the unconditional lower bound for longer cycles.
-    The upper bounds for longer cycles in Theorems 1.6 and 1.7 remain
-    in progress and are outside this comparison.
+    The eleven declarations prove the matching Ramsey bounds for loose
+    triangles, the two triangle independence bounds and the stronger
+    exclusion for triples. They include the independent-set and Ramsey
+    upper bounds for longer loose cycles, the Ramsey upper bound for
+    nontrivial Berge cycles, the transfer from graphs of large girth,
+    the graph density bound and the unconditional lower bound.
   sorry_count: 0
   sorry_in_definitions: 0
   axioms: ["propext", "Classical.choice", "Quot.sound"]
@@ -96,6 +96,21 @@ status:
       sorry_count: 0
       axioms: ["propext", "Classical.choice", "Quot.sound"]
       comparator_config: "comparator.json"
+    - declaration: "LooseRamsey.cycle_independence"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "LooseRamsey.cycle_upper"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "LooseRamsey.berge_upper"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
 automation:
   methods:
     - method: "agent"
@@ -106,7 +121,8 @@ automation:
         labeled-constraint and withdrawal arguments and the construction
         with fibers, checked the manuscript arguments, and produced the
         Lean formalization using Mathlib, Lake and Comparator. Codex also
-        developed a polynomial-matrix proof of the graph input in Lean.
+        developed a polynomial-matrix proof of the graph input in Lean
+        and a deterministic selection argument for the longer cycles.
       cost:
         spend_usd: "not tracked"
 fidelity:
@@ -123,10 +139,12 @@ fidelity:
     the variance estimate. The auxiliary constants and boxes are adjusted
     as detailed in STATEMENT_COMPARISON.md. For longer cycles the
     graph density estimate cited in the paper is proved directly.
+    The upper bound uses a deterministic choice of families of steps
+    at each start and a colouring to make the positions consistent.
 review:
   status: "agent-reviewed"
   notes: >-
-    Codex compared the eight statements with the manuscript and checked
+    Codex compared the eleven statements with the manuscript and checked
     them in Lean 4.35.0. The translation awaits independent human review.
 alignment:
   namespace: "LooseRamsey"
@@ -171,3 +189,18 @@ alignment:
       module: "Solution"
       status: "proved"
       note: "Both cycle exclusions and the absence of independent t-sets hold on the same hypergraph."
+    - source: "Theorem 1.7, 16 December 2026"
+      lean: "LooseRamsey.cycle_independence"
+      module: "Solution"
+      status: "proved"
+      note: "Mixed edge sizes from three to r for every cycle length at least four."
+    - source: "Theorem 1.6, 16 December 2026"
+      lean: "LooseRamsey.cycle_upper"
+      module: "Solution"
+      status: "proved"
+      note: "Every fixed r at least three, every length at least four and every t at least three."
+    - source: "Nontrivial Berge cycles in the introduction, 16 December 2026"
+      lean: "LooseRamsey.berge_upper"
+      module: "Solution"
+      status: "proved"
+      note: "The upper bound includes every length at least three."

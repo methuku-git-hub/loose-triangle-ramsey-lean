@@ -9,7 +9,10 @@
     "LooseRamsey.ramsey_lower_all",
     "LooseRamsey.girth_transfer",
     "LooseRamsey.graphs_of_large_girth",
-    "LooseRamsey.cycle_lower"
+    "LooseRamsey.cycle_lower",
+    "LooseRamsey.cycle_independence",
+    "LooseRamsey.cycle_upper",
+    "LooseRamsey.berge_upper"
   ],
   "definition_names": [],
   "permitted_axioms": [
