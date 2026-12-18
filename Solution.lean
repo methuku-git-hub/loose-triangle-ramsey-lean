@@ -1,125 +1,136 @@
 module
 
-public import LooseRamsey.Upper
-public import LooseRamsey.Scales
-public import LooseRamsey.CycleLower
-public import LooseRamsey.UpperCycles
-public import LooseRamsey.Berge
+public import StatementReview
+
 public section
 
-/-!
-# Ramsey numbers of loose cycles versus cliques
-
-The eleven results selected for comparison. The proofs do not import Challenge.
--/
+/-! # Ramsey numbers of loose triangles versus cliques -/
 
 namespace LooseRamsey
 open Real
 
-/-- Theorem 1.2. For each r ≥ 3 the Ramsey number is at most a constant
-depending only on r times t^(3/2) / √(log t), for all t ≥ 3. -/
-theorem ramsey_upper (r : ℕ) (r3 : 3 ≤ r) :
-    ∃ C : ℝ, 0 < C ∧ ∀ t : ℕ, 3 ≤ t →
-      ∃ n : ℕ, (n:ℝ) ≤ C * ((t:ℝ) * √t / √(log t)) ∧
-        ∀ H : Family (Fin n), (∀ e ∈ H, e.card = r) → Free H →
-          ∃ S : Finset (Fin n), S.card = t ∧ Indept H S := ramsey r r3
+/-- Theorem 1.2. Both bounds on the least order forcing a red loose
+triangle or a blue clique, for every fixed uniformity at least three. -/
+theorem ramsey_bounds (r : ℕ) (hr : 3 ≤ r) :
+    ∃ c C : ℝ, 0 < c ∧ 0 < C ∧ ∃ t₀ : ℕ, ∀ t : ℕ, t₀ ≤ t →
+      IsLeast {n | Review.Forces r t n} (Review.number r t) ∧
+      c * ((t:ℝ) * √t / √(log t)) < Review.number r t ∧
+      (Review.number r t:ℝ) ≤ C * ((t:ℝ) * √t / √(log t)) := Review.all_uniformities r hr
 
-/-- Theorems 1.3 and 3.1. A loose-triangle-free hypergraph with edge sizes
-from 3 to r has an independent set of size at least a positive constant
-times n^(2/3) (log n)^(1/3). We cube the inequality and use D for the
-reciprocal of the cubed constant. The proof works from n = 2 onwards. -/
-theorem independence_bound (r : ℕ) (r3 : 3 ≤ r) :
-    ∃ D : ℝ, 0 < D ∧ ∀ (V : Type) [Fintype V] [DecidableEq V] (H : Family V),
-      1 < Fintype.card V → Rank H r → Free H →
-      ∃ I : Finset V, Indept H I ∧
-        (Fintype.card V:ℝ)^2 * log (Fintype.card V) < D * (I.card:ℝ)^3 := cubic r r3
+/-- Theorem 1.3. Edges may have different sizes. -/
+theorem independence_bound (r : ℕ) (hr : 3 ≤ r) :
+    ∃ c : ℝ, 0 < c ∧ ∀ (W : Type) [Fintype W] [DecidableEq W] (H : Family W),
+      1 < Fintype.card W → Rank H r → Free H →
+      ∃ I : Finset W, Indept H I ∧
+        c * (Fintype.card W : ℝ) ^ (2 / 3 : ℝ) *
+          (log (Fintype.card W)) ^ (1 / 3 : ℝ) ≤ I.card := Review.independence r hr
 
-/-- Theorem 1.4. For a 3-graph the condition 3 |H| ≤ n d bounds the average
-degree by d. There is one absolute constant for all d ≥ 2. -/
-theorem degree_bound :
-    ∃ a : ℝ, 0 < a ∧ ∀ (V : Type) [Fintype V] [DecidableEq V] (H : Family V) (d : ℝ),
-      2 ≤ d → 3 * (H.card:ℝ) ≤ Fintype.card V * d → (∀ e ∈ H, e.card = 3) → Free H →
-      ∃ I : Finset V, Indept H I ∧ a * Fintype.card V * √(log d / d) ≤ I.card := degree
+/-- Theorem 3.1. Each vertex probability lies between zero and p. -/
+theorem weighted_bound (V : Type) [Fintype V] [DecidableEq V] (H : Family V)
+    (un : ∀ e ∈ H, e.card = 3) (fr : Free H) (p : ℝ) (pp : 0 < p) (p1 : p < 1)
+    (w : V → ℝ) (hw : ∀ v, 0 ≤ w v ∧ w v ≤ p) :
+    ∃ I : Finset V, Indept H I ∧
+      (1/10:ℝ) * ((∑ v, w v) - (∑ e ∈ H, ∏ v ∈ e, w v) / log (1/p)) ≤ I.card :=
+  weighted un fr pp p1 hw
 
-/-- Theorem 10.1. For every sufficiently large t there is a 3-graph of the
-indicated order with no loose triangle and no independent t-set.
-We also assert the stronger exclusion Strong on that very same hypergraph. -/
-theorem ramsey_lower :
-    ∃ t₀ : ℕ, ∀ t : ℕ, t₀ ≤ t →
-      ∃ (V : Type) (_ : Fintype V) (_ : DecidableEq V),
-        (1 / 2^19 : ℝ) * ((t:ℝ) * √t / √(log t)) ≤ Fintype.card V ∧
-        ∃ H : Family V, (∀ e ∈ H, e.card = 3) ∧ Free H ∧ Strong H ∧
-          ∀ S : Finset V, S.card = t → ¬ Indept H S := by
-    classical
-    obtain ⟨t₀,h⟩ := Fibers.lower_bound
-    refine ⟨t₀,fun t ht => ?_⟩
-    obtain ⟨V,f,hv,ex⟩ := h t ht
-    exact ⟨V,f,inferInstance,hv,realize ex⟩
+/-- Consequence of Theorem 3.1. Three times the number of triples
+is the sum of the degrees. -/
+theorem degree_bound (V : Type) [Fintype V] [DecidableEq V] (H : Family V) (d : ℝ)
+    (hd : 2 ≤ d) (avg : 3*(H.card:ℝ) ≤ Fintype.card V * d)
+    (un : ∀ e ∈ H, e.card = 3) (fr : Free H) :
+    ∃ I : Finset V, Indept H I ∧ (1/30:ℝ) * Fintype.card V * √(log d/d) ≤ I.card :=
+  degree H d hd avg un fr
 
-/-- Theorem 11.1. For each fixed r ≥ 3 we obtain the matching lower bound
-for every sufficiently large integer t. Both the positive constant and
-the threshold may depend on r. -/
-theorem ramsey_lower_all (r : ℕ) (r3 : 3 ≤ r) :
-    ∃ c : ℝ, 0 < c ∧ ∃ t₀ : ℕ, ∀ t : ℕ, t₀ ≤ t →
-      ∃ (V : Type) (_ : Fintype V) (_ : DecidableEq V),
-        c * ((t:ℝ) * √t / √(log t)) ≤ Fintype.card V ∧
-        ∃ H : Family V, (∀ e ∈ H, e.card = r) ∧ Free H ∧
-          ∀ S : Finset V, S.card = t → ¬ Indept H S := Higher.all_r r r3
+/-- Lemma 3.2. P consists of pairs and contains every pair of
+codegree greater than K. -/
+theorem selection_bound (V : Type) [Fintype V] [DecidableEq V] (H P : Family V)
+    (r K : ℕ) (r3 : 3 ≤ r) (kr : r ≤ K) (ra : Rank H r) (pairs : ∀ e ∈ P, e.card = 2)
+    (code : ∀ e : Finset V, e.card = 2 → e ∉ P → (H.filter (e ⊆ ·)).card ≤ K)
+    (fr : Free (H ∪ P)) (p : ℝ) (pp : 0 < p) (p1 : p < 1) :
+    ∃ I : Finset V, Indept H I ∧
+      (1/10:ℝ) * (Fintype.card V * p -
+        ((K:ℝ)+2)/(5*log (1/p)) * ∑ e ∈ H, p^e.card) ≤ I.card := by
+  have ok : Permitted H P r K := ⟨r3,kr,ra.allowPairs,pairs,fr,code⟩
+  have emp : Indept H ∅ := by
+    intro e he sub
+    have c := Finset.card_le_card sub
+    rw [Finset.card_empty] at c
+    have := (ra e he).1
+    omega
+  obtain ⟨I,ind,bd⟩ := maxInd H ⟨_,emp⟩
+  refine ⟨I,ind,?_⟩
+  have eq : inside H Finset.univ = H :=
+    Finset.filter_true_of_mem (fun _ _ => Finset.subset_univ _)
+  have k := selection ok ra bd Finset.univ pp p1
+  rw [eq,Finset.card_univ] at k
+  linarith only [k]
 
-/-- Theorem 1.8. The graph-density assumption is quantified over all
-sufficiently large vertex counts. The two exclusions hold simultaneously. -/
-theorem girth_transfer (r l : ℕ) (g c : ℝ) (r3 : 3 ≤ r) (l4 : 4 ≤ l) (g0 : 0 < g) (g1 : g < 1)
-    (hc : 0 < c)
-    (graphs : ∃ n₀ : ℕ, ∀ N : ℕ, n₀ ≤ N →
-      ∃ G : Fin N → Finset (Fin N), GirthAbove G (2*l) ∧
-        2*c*(N:ℝ)^((1:ℝ)+g) ≤ ∑ v, ((G v).card:ℝ)) :
-    ∃ a : ℝ, 0 < a ∧ ∃ t₀ : ℕ, ∀ t : ℕ, t₀ ≤ t →
-      ∃ N : ℕ, a * ((t:ℝ)/log t)^((1:ℝ)/(1-g)) ≤ N ∧
-      ∃ H : Family (Fin N), (∀ e ∈ H, e.card = r) ∧
-        ¬NontrivialBerge H l ∧ ¬HasLoose H l ∧
-        ∀ S : Finset (Fin N), S.card = t → ¬Indept H S := Stars.transfer r3 l4 g0 g1 hc graphs
+/-- Lemma 5.1. A vertex has a horizontal vector and a height on
+each of two axes. A single axis works for the whole edge. -/
+theorem array_bound (r : ℕ) (hr : 3 ≤ r) :
+    ∃ s₀ : ℕ, ∀ s : ℕ, s₀ ≤ s →
+      ∃ H : Family (Bool → (Fin (12*r) → Fin s) × Fin (s^2)),
+        Free H ∧ (∀ e ∈ H, e.card = r ∧ ∃ i : Bool,
+          ∀ v ∈ e, ∀ w ∈ e, v ≠ w → (v i).1 = (w i).1 ∧ (v i).2 ≠ (w i).2) ∧
+        ∀ S, Indept H S → S.card ≤ (2*(r-1)^2 + 1) * (s^(12*r))^2 := by
+  refine ⟨Higher.limitSide r (12*r) + 1,?_⟩
+  intro s hs
+  obtain ⟨A⟩ := Higher.internal hr (by omega : 0 < s) (d:=12*r) rfl (by omega)
+  refine ⟨A.H,?_,fun e he => ⟨A.size _ he,A.sep _ he⟩,fun S h => (A.ind S h).le⟩
+  intro e he f hf g hg h
+  obtain ⟨x,hx⟩ := Finset.card_eq_one.mp h.1
+  obtain ⟨y,hy⟩ := Finset.card_eq_one.mp h.2.2.1
+  obtain ⟨z,hz⟩ := Finset.card_eq_one.mp h.2.1
+  apply A.free e he f hf g hg
+  exact ⟨⟨x,by rw [←Finset.coe_inter,hx,Finset.coe_singleton]⟩,
+    ⟨y,by rw [←Finset.coe_inter,hy,Finset.coe_singleton]⟩,
+    ⟨z,by rw [Set.inter_comm,←Finset.coe_inter,hz,Finset.coe_singleton]⟩,
+    by rw [←Finset.coe_inter,←Finset.coe_inter,h.2.2.2,Finset.coe_empty]⟩
 
-/-- Graph input to Corollary 1.9. The integer a is the ceiling of
-3(l-1)/2. The sum of the degrees counts each edge twice. -/
-theorem graphs_of_large_girth (l a : ℕ) (hl : 4 ≤ l) (ha : a = (3*(l-1)+1)/2) :
-    ∃ n₀ : ℕ, ∀ N : ℕ, n₀ ≤ N →
-      ∃ G : Fin N → Finset (Fin N), GirthAbove G (2*l) ∧
-        2*(1/16:ℝ)*(N:ℝ)^((1:ℝ)+1/(a:ℝ)) ≤ ∑ v, ((G v).card:ℝ) := Girth.dense l a hl ha
-
-/-- Corollary 1.9. The lower bound is unconditional for every fixed
-uniformity r at least three and every fixed length l at least four. -/
-theorem cycle_lower (r l a : ℕ) (r3 : 3 ≤ r) (l4 : 4 ≤ l) (ha : a = (3*(l-1)+1)/2) :
-    ∃ c : ℝ, 0 < c ∧ ∃ t₀ : ℕ, ∀ t : ℕ, t₀ ≤ t →
-      ∃ N : ℕ, c * ((t:ℝ)/log t)^((a:ℝ)/(a-1:ℝ)) ≤ N ∧
-      ∃ H : Family (Fin N), (∀ e ∈ H, e.card = r) ∧
-        ¬NontrivialBerge H l ∧ ¬HasLoose H l ∧
-        ∀ S : Finset (Fin N), S.card = t → ¬Indept H S := Girth.lower r l a r3 l4 ha
-
-/-- Theorem 1.7. Mixed edge sizes from three to r are permitted. -/
-theorem cycle_independence (r l : ℕ) (r3 : 3 ≤ r) (l4 : 4 ≤ l) :
-    ∃ c : ℝ, 0 < c ∧ ∀ (V : Type) [Fintype V] [DecidableEq V] (H : Family V),
-      Rank H r → ¬HasLoose H l → ∃ I : Finset V, Indept H I ∧
-        c*(Fintype.card V:ℝ)^((1:ℝ)-1/l) ≤ I.card := Cyc.upper_independence r l r3 l4
-
-/-- Theorem 1.6. The constant may depend on r and l, and works for every t ≥ 3. -/
-theorem cycle_upper (r l : ℕ) (r3 : 3 ≤ r) (l4 : 4 ≤ l) :
-    ∃ C : ℝ, 0 < C ∧ ∀ t : ℕ, 3 ≤ t → ∃ n : ℕ, (n:ℝ) ≤ C*(t:ℝ)^((l:ℝ)/(l-1:ℝ)) ∧
-      ∀ H : Family (Fin n), (∀ e ∈ H, e.card = r) → ¬HasLoose H l →
-        ∃ S : Finset (Fin n), S.card = t ∧ Indept H S :=
-  Cyc.ramsey_of_indep r l r3 l4 (cycle_independence r l r3 l4)
-
-/-- The upper bound for nontrivial Berge cycles, including length three. -/
-theorem berge_upper (r l : ℕ) (r3 : 3 ≤ r) (l3 : 3 ≤ l) :
-    ∃ C : ℝ, 0 < C ∧ ∀ t : ℕ, 3 ≤ t → ∃ n : ℕ, (n:ℝ) ≤ C*(t:ℝ)^((l:ℝ)/(l-1:ℝ)) ∧
-      ∀ H : Family (Fin n), (∀ e ∈ H, e.card = r) → ¬NontrivialBerge H l →
-        ∃ S : Finset (Fin n), S.card = t ∧ Indept H S := by
-  by_cases h : l = 3
-  · subst l
-    exact Cyc.three r r3
-  obtain ⟨C,p,u⟩ := cycle_upper r l r3 (by omega)
-  refine ⟨C,p,?_⟩
-  intro t ht
-  obtain ⟨n,a,f⟩ := u t ht
-  exact ⟨n,a,fun H m d => f H m (fun k => d (loose_berge l3 k))⟩
+/-- The general entropy inequality at the end of Section 3. Edges of
+size two are allowed. When q v = 0 its entire summand is zero. -/
+theorem entropy_bound (V : Type) [Fintype V] [DecidableEq V] (H P : Family V)
+    (r K : ℕ) (r3 : 3 ≤ r) (kr : r ≤ K) (ra : ∀ e ∈ H, 2 ≤ e.card ∧ e.card ≤ r)
+    (pairs : ∀ e ∈ P, e.card = 2)
+    (code : ∀ e : Finset V, e.card = 2 → e ∉ P → (H.filter (e ⊆ ·)).card ≤ K)
+    (fr : Free (H ∪ P)) (z q : V → ℝ)
+    (hz : ∀ v, 0 < z v ∧ z v ≤ 2 / (((K:ℝ)+2)*K*(r-1:ℝ)))
+    (hq : ∀ v, 0 ≤ q v ∧ q v ≤ 1) (l : ℝ) (hl : 0 < l) :
+    ∃ I : Finset V, Indept H I ∧
+      (∑ v, q v * (1 + log (z v / q v))) - ((K:ℝ)+2) * (∑ e ∈ H, ∏ v ∈ e, q v)
+        ≤ 2*l*I.card + 2*exp (-(l/2))*(∑ v, z v) := by
+  have ok : Permitted H P r K := ⟨r3,kr,ra,pairs,fr,code⟩
+  have emp : Indept H ∅ := by
+    intro e he sub
+    have c := Finset.card_le_card sub
+    rw [Finset.card_empty] at c
+    have := (ra e he).1
+    omega
+  obtain ⟨I,ind,bd⟩ := maxInd H ⟨_,emp⟩
+  refine ⟨I,ind,?_⟩
+  let d := ((K:ℝ)+2)*K*(r-1:ℝ)
+  have rk : (3:ℝ) ≤ K := by exact_mod_cast r3.trans kr
+  have rr : (3:ℝ) ≤ r := by exact_mod_cast r3
+  have big : 2 ≤ d := by
+    have kr1 : (1:ℝ) ≤ K := by linarith
+    exact le_trans (by norm_num : (2:ℝ) ≤ 2*1*1)
+      (mul_le_mul (mul_le_mul (by linarith : (2:ℝ) ≤ (K:ℝ)+2) kr1 (by norm_num)
+        (by positivity)) (by linarith : (1:ℝ) ≤ (r:ℝ)-1) (by norm_num) (by positivity))
+  have dp : 0 < d := by linarith
+  have small : ((K:ℝ)+2)*K*(2/d)*(r-1:ℝ) ≤ 2 := by
+    rw [mul_right_comm,show ((K:ℝ)+2)*K*(r-1:ℝ) = d from rfl,mul_div_cancel₀ _ dp.ne']
+  have k := initial_bound ok bd (by positivity : (0:ℝ) < 2/d) ((div_le_one dp).mpr big)
+    rfl (by positivity) small (by positivity : (0:ℝ) ≤ l/2) Finset.univ
+    (zeta:=z) (q:=q) (fun v => (hz v).1) (fun v => (hz v).2)
+    (fun v => (hq v).1) (fun v => (hq v).2)
+  have eq : inside H Finset.univ = H :=
+    Finset.filter_true_of_mem (fun _ _ => Finset.subset_univ _)
+  have ent (v : V) : h (z v) (q v) = q v * (1 + log (z v / q v)) := by
+    by_cases zero : q v = 0
+    · simp [zero,h]
+    rw [h,log_div (hz v).1.ne' zero]
+    ring
+  simp only [eq,ent,show 4*(l/2) = 2*l by ring] at k
+  exact k
 
 end LooseRamsey

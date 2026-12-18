@@ -1,6 +1,7 @@
 module
 
-public import Solution
+public import LooseRamsey.Upper
+public import LooseRamsey.Scales
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 
 @[expose] public section
@@ -8,7 +9,7 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 /-!
 # From the finite hypergraph statements to the Ramsey number
 
-This supplementary check imports the proofs. A coloring is a Boolean function
+A coloring is a Boolean function
 on finite sets, with red encoded by true. Only its values on r-sets are used.
 The theorem all_uniformities gives both bounds on the least forcing order.
 -/
@@ -81,7 +82,7 @@ theorem upper (r : ℕ) (hr : 3 ≤ r) :
     ∃ C : ℝ, 0 < C ∧ ∀ t : ℕ, 3 ≤ t →
       IsLeast {n | Forces r t n} (number r t) ∧
       (number r t : ℝ) ≤ C * ((t : ℝ) * √t / √(log t)) := by
-  obtain ⟨C,cp,h⟩ := ramsey_upper r hr
+  obtain ⟨C,cp,h⟩ := ramsey r hr
   refine ⟨C,cp,?_⟩
   intro t ht
   obtain ⟨n,b,H⟩ := h t ht
@@ -89,21 +90,6 @@ theorem upper (r : ℕ) (hr : 3 ≤ r) :
   have least : IsLeast {k | Forces r t k} (number r t) :=
     ⟨Nat.sInf_mem ⟨n,hn⟩,fun _ hk => Nat.sInf_le hk⟩
   exact ⟨least,(Nat.cast_le.mpr (least.2 hn)).trans b⟩
-
-/-- The order of magnitude for triples, with one threshold for the two bounds. -/
-theorem triples :
-    ∃ C : ℝ, 0 < C ∧ ∃ t₀ : ℕ, ∀ t : ℕ, t₀ ≤ t →
-      IsLeast {n | Forces 3 t n} (number 3 t) ∧
-      (1 / 2^19 : ℝ) * ((t : ℝ) * √t / √(log t)) < number 3 t ∧
-      (number 3 t : ℝ) ≤ C * ((t : ℝ) * √t / √(log t)) := by
-  obtain ⟨C,cp,U⟩ := upper 3 le_rfl
-  obtain ⟨t₁,L⟩ := ramsey_lower
-  refine ⟨C,cp,max 3 t₁,?_⟩
-  intro t ht
-  obtain ⟨least,ub⟩ := U t (le_of_max_le_left ht)
-  obtain ⟨V,_,_,lb,H,unif,free,_,hit⟩ := L t (le_of_max_le_right ht)
-  have lt := below H unif free hit (show Forces 3 t (number 3 t) from least.1)
-  exact ⟨least,lb.trans_lt (Nat.cast_lt.mpr lt),ub⟩
 
 variable {V : Type}
 
@@ -118,33 +104,15 @@ theorem size_iff (H : Family V) (t : ℕ) :
     exact h T ct (fun e he inc => hS e he (inc.trans sub))
   · exact fun h S hs ind => (h S ind).ne hs
 
-/-- In the stronger exclusion it suffices to quantify over distinct edges.
-If edges repeat then one of the three witnesses is automatically common. -/
-theorem strong_iff [DecidableEq V] (H : Family V) :
-    Strong H ↔
-    ∀ e ∈ H, ∀ f ∈ H, ∀ g ∈ H, e ≠ f → f ≠ g → g ≠ e →
-      ∀ x y z : V, x ≠ y → y ≠ z → z ≠ x →
-      x ∈ e → y ∈ e → y ∈ f → z ∈ f → z ∈ g → x ∈ g →
-      ∃ w ∈ ({x,y,z} : Finset V), w ∈ e ∧ w ∈ f ∧ w ∈ g := by
-  constructor
-  · exact fun h e he f hf g hg _ _ _ => h e he f hf g hg
-  · intro h e he f hf g hg x y z xy yz zx xe ye yf zf zg xg
-    by_cases ef : e = f
-    · exact ⟨x,by simp,xe,ef ▸ xe,xg⟩
-    by_cases fg : f = g
-    · exact ⟨y,by simp,ye,yf,fg ▸ yf⟩
-    by_cases ge : g = e
-    · exact ⟨z,by simp,ge ▸ zg,zf,zg⟩
-    exact h e he f hf g hg ef fg ge x y z xy yz zx xe ye yf zf zg xg
 
-/-- The usual fractional powers in Theorem 3.1, for the same range as the cubed bound. -/
+/-- The usual fractional powers in Theorem 1.3, for the same range as the cubed bound. -/
 theorem independence (r : ℕ) (hr : 3 ≤ r) :
     ∃ c : ℝ, 0 < c ∧ ∀ (W : Type) [Fintype W] [DecidableEq W] (H : Family W),
       1 < Fintype.card W → Rank H r → Free H →
       ∃ I : Finset W, Indept H I ∧
         c * (Fintype.card W : ℝ) ^ (2 / 3 : ℝ) *
           (log (Fintype.card W)) ^ (1 / 3 : ℝ) ≤ I.card := by
-  obtain ⟨D,dp,main⟩ := independence_bound r hr
+  obtain ⟨D,dp,main⟩ := cubic r hr
   refine ⟨D⁻¹ ^ (1 / 3 : ℝ),rpow_pos_of_pos (inv_pos.mpr dp) _,?_⟩
   intro W _ _ H hn ra fr
   obtain ⟨I,ind,lt⟩ := main W H hn ra fr
@@ -163,34 +131,6 @@ theorem independence (r : ℕ) (hr : 3 ≤ r) :
     root _ lp.le, mul_assoc] at rev
   exact (not_lt.mpr ((le_inv_mul_iff₀ dp).mp rev)) lt
 
-/-- The sum of the vertex degrees in a 3-graph counts each edge three times. -/
-theorem incidence_sum [Fintype V] [DecidableEq V] (H : Family V)
-    (hu : ∀ e ∈ H, e.card = 3) :
-    ∑ x : V, (H.filter (fun e => x ∈ e)).card = 3 * H.card := by
-  simp_rw [card_filter]
-  rw [sum_comm]
-  calc
-    _ = ∑ _e ∈ H, 3 := by
-      apply sum_congr rfl
-      intro e he
-      rw [← card_filter]
-      simpa using hu e he
-    _ = _ := by simp [mul_comm]
-
-/-- The degree bound with the average written as the sum of vertex degrees divided by n. -/
-theorem average :
-    ∃ a : ℝ, 0 < a ∧ ∀ (W : Type) [Fintype W] [DecidableEq W] (H : Family W) (d : ℝ),
-      0 < Fintype.card W → 2 ≤ d → (∀ e ∈ H, e.card = 3) → Free H →
-      (↑(∑ x : W, (H.filter (fun e => x ∈ e)).card) : ℝ) / Fintype.card W ≤ d →
-      ∃ I : Finset W, Indept H I ∧ a * Fintype.card W * √(log d / d) ≤ I.card := by
-  obtain ⟨a,ap,h⟩ := degree_bound
-  refine ⟨a,ap,?_⟩
-  intro W _ _ H d hn hd hu fr av
-  apply h W H d hd _ hu fr
-  rw [incidence_sum H hu, div_le_iff₀ (Nat.cast_pos.mpr hn), mul_comm d] at av
-  simpa using av
-
-
 /-- The matching bounds for the least red-blue forcing order for every r ≥ 3. -/
 theorem all_uniformities (r : ℕ) (hr : 3 ≤ r) :
     ∃ c C : ℝ, 0 < c ∧ 0 < C ∧ ∃ t₀ : ℕ, ∀ t : ℕ, t₀ ≤ t →
@@ -198,7 +138,7 @@ theorem all_uniformities (r : ℕ) (hr : 3 ≤ r) :
       c * ((t:ℝ) * √t / √(log t)) < number r t ∧
       (number r t:ℝ) ≤ C * ((t:ℝ) * √t / √(log t)) := by
   obtain ⟨C,cp,U⟩ := upper r hr
-  obtain ⟨c,pc,t₁,L⟩ := ramsey_lower_all r hr
+  obtain ⟨c,pc,t₁,L⟩ := Higher.all_r r hr
   refine ⟨c,C,pc,cp,max 3 t₁,?_⟩
   intro t ht
   obtain ⟨least,ub⟩ := U t (le_of_max_le_left ht)

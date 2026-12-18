@@ -5,6 +5,7 @@ public import LooseRamsey.Construction
 @[expose] public section
 set_option autoImplicit false
 set_option linter.unusedSectionVars false
+set_option synthInstance.maxSize 512
 set_option maxHeartbeats 1400000
 open Finset Real
 open scoped Classical
@@ -15,27 +16,28 @@ namespace Higher
 All powers used in choosing a side length are natural powers. -/
 variable {s r d t : ℕ}
 
-lemma pick_side (J C N b : ℕ) (hb : 0 < b) :
+lemma pick_side (pr : 0 < r) (J C N b : ℕ) (hb : 0 < b) :
     ∃ t₀ : ℕ, ∀ t : ℕ, t₀ ≤ t → 1 < (t:ℝ) ∧ ∃ s : ℕ,
-      J < s ∧ 128*log t ≤ (s:ℝ)^b ∧ (s:ℝ)^b ≤ (2:ℝ)^b * 128 * log t ∧ C*s^N ≤ t := by
-  let z := (C:ℝ)*256^N*((N+1).factorial:ℝ) + (J:ℝ)^b + 1
+      J < s ∧ (128*(r:ℝ))*log t ≤ (s:ℝ)^b ∧ (s:ℝ)^b ≤ (2:ℝ)^b * (128*(r:ℝ)) * log t ∧ C*s^N ≤ t := by
+  let z := (C:ℝ)*(256*(r:ℝ))^N*((N+1).factorial:ℝ) + (J:ℝ)^b + 1
   refine ⟨⌈exp z⌉₊,?_⟩
   intro t ht
   have et : exp z ≤ (t:ℝ) := (Nat.le_ceil _).trans (Nat.cast_le.mpr ht)
   have lt : z ≤ log t := by simpa using log_le_log (exp_pos z) et
   have ht1 : 1 < (t:ℝ) := lt_of_lt_of_le (Real.one_lt_exp_iff.mpr (by unfold z; positivity)) et
   have pos := log_pos ht1
-  have bz : (J:ℝ)^b < 128*log t := by
+  have ltlog := le_mul_of_one_le_left pos.le (show (1:ℝ) ≤ r by exact_mod_cast pr)
+  have bz : (J:ℝ)^b < (128*(r:ℝ))*log t := by
     unfold z at lt
-    linarith [show 0 ≤ (C:ℝ)*256^N*((N+1).factorial:ℝ) by positivity]
+    linarith [show 0 ≤ (C:ℝ)*(256*(r:ℝ))^N*((N+1).factorial:ℝ) by positivity]
   have lj : (1:ℝ) ≤ log t := by
     unfold z at lt
-    linarith [show 0 ≤ (C:ℝ)*256^N*((N+1).factorial:ℝ) + (J:ℝ)^b by positivity]
-  have enough : ∃ s : ℕ, 128*log t ≤ (s:ℝ)^b := by
-    refine ⟨⌈128*log t⌉₊,(Nat.le_ceil _).trans ?_⟩
-    exact_mod_cast Nat.le_self_pow hb.ne' ⌈128*log t⌉₊
+    linarith [show 0 ≤ (C:ℝ)*(256*(r:ℝ))^N*((N+1).factorial:ℝ) + (J:ℝ)^b by positivity]
+  have enough : ∃ s : ℕ, (128*(r:ℝ))*log t ≤ (s:ℝ)^b := by
+    refine ⟨⌈(128*(r:ℝ))*log t⌉₊,(Nat.le_ceil _).trans ?_⟩
+    exact_mod_cast Nat.le_self_pow hb.ne' ⌈(128*(r:ℝ))*log t⌉₊
   let s := Nat.find enough
-  have low : 128*log t ≤ (s:ℝ)^b := Nat.find_spec enough
+  have low : (128*(r:ℝ))*log t ≤ (s:ℝ)^b := Nat.find_spec enough
   have large : J < s := by
     by_contra! no
     exact (bz.trans_le low).not_ge (pow_le_pow_left₀ (by positivity) (Nat.cast_le.mpr no) b)
@@ -44,20 +46,20 @@ lemma pick_side (J C N b : ℕ) (hb : 0 < b) :
     have k := low.trans (pow_le_pow_left₀ (by positivity) (show (s:ℝ) ≤ 1 by exact_mod_cast le) b)
     rw [one_pow] at k
     linarith
-  have prev : ((s-1:ℕ):ℝ)^b < 128 * log t :=
+  have prev : ((s-1:ℕ):ℝ)^b < (128*(r:ℝ)) * log t :=
     lt_of_not_ge (Nat.find_min enough (show s-1 < s by omega))
   have cover : (s:ℝ) ≤ 2*((s-1:ℕ):ℝ) := by exact_mod_cast (show s ≤ 2*(s-1) by omega)
   refine ⟨ht1,s,large,low,?_,?_⟩
   · apply (pow_le_pow_left₀ (by positivity) cover b).trans
     rw [mul_pow,mul_assoc]
     exact mul_le_mul_of_nonneg_left prev.le (by positivity)
-  · have v : (s:ℝ) ≤ 256*log t := by
+  · have v : (s:ℝ) ≤ (256*(r:ℝ))*log t := by
       have pr : ((s-1:ℕ):ℝ) ≤ ((s-1:ℕ):ℝ)^b :=
         by exact_mod_cast Nat.le_self_pow hb.ne' (s-1)
       linarith
     have u := pow_div_factorial_le_exp (log t) pos.le (N+1)
     rw [exp_log (by linarith : (0:ℝ)<t),pow_succ] at u
-    have lhs : (C:ℝ)*256^N*((N+1).factorial:ℝ) ≤ log t := by
+    have lhs : (C:ℝ)*(256*(r:ℝ))^N*((N+1).factorial:ℝ) ≤ log t := by
       unfold z at lt;linarith [show 0 ≤ (J:ℝ)^b by positivity]
     have m : (C:ℝ)*(s:ℝ)^N ≤ t := by
       apply (mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (by positivity) v N)
@@ -97,10 +99,10 @@ theorem prime_scale (B P t : ℕ) (bp : 0 < B) (pp : 0 < P)
 
 
 def coeff (r d : ℕ) : ℝ :=
-  √(1/((8:ℝ)^3 * (16*r*mult r d)^3 * (2^(2*d-4)*128)))
+  √(1/((8:ℝ)^3 * (16*r*mult r d)^3 * (2^(2*d-4)*(128*(r:ℝ)))))
 
 lemma ratio {q : ℕ} (pr : 0 < r) (ps : 0 < s) (lt : 1 < (t:ℝ))
-    (upper : (pop s d:ℝ) / (s^4:ℕ) ≤ 2^(2*d-4)*128*log t)
+    (upper : (pop s d:ℝ) / (s^4:ℕ) ≤ 2^(2*d-4)*(128*(r:ℝ))*log t)
     (rel : t ≤ 8*target s d r q) :
     coeff r d * ((t:ℝ)*√t / √(log t)) ≤ vertices s d q := by
   let m := (target s d r q:ℝ)
@@ -108,7 +110,7 @@ lemma ratio {q : ℕ} (pr : 0 < r) (ps : 0 < s) (lt : 1 < (t:ℝ))
   let D := (pop s d:ℝ)
   let h := ((s^4:ℕ):ℝ)
   let C := (mult r d:ℝ)
-  let a := (2:ℝ)^(2*d-4)*128
+  let a := (2:ℝ)^(2*d-4)*(128*(r:ℝ))
   have lp : 0 < log t := log_pos lt
   have cp : 0 < C := by unfold C mult cost; positivity
   have dp : 0 < D := by unfold D pop; positivity
@@ -177,7 +179,7 @@ theorem all_r (r : ℕ) (hr : 3 ≤ r) :
   let d := dim r
   have pr : 0 < r := by omega
   have dd : 2 < d := by unfold d dim;omega
-  obtain ⟨t₀,f⟩ := pick_side (r+16^d) (panel r d) (14*d+20) (2*d-4) (by omega)
+  obtain ⟨t₀,f⟩ := pick_side pr (r+limitSide r d) (panel r d) (14*d+20) (2*d-4) (by omega)
   refine ⟨coeff r d,by unfold coeff mult cost; positivity,t₀,?_⟩
   intro t ht
   obtain ⟨lt,s,large,lower,upper,g⟩ := f t ht
@@ -186,15 +188,15 @@ theorem all_r (r : ℕ) (hr : 3 ≤ r) :
   have h : (pop s d:ℝ) / (s^4:ℕ) = (s:ℝ)^(2*d-4) := by
     rw [div_eq_iff (by positivity : ((s^4:ℕ):ℝ) ≠ 0)]
     unfold pop;push_cast
-    rw [←pow_add, Nat.sub_add_cancel (by omega),mul_comm 2 d,pow_mul]
-  obtain ⟨A⟩ := internal hr rs (show d=dim r from rfl) ((Nat.le_add_left _ _).trans large.le)
+    rw [←pow_add, Nat.sub_add_cancel (by omega),mul_comm 2 d,pow_mul (s:ℝ) d 2]
+  obtain ⟨A⟩ := internal hr ps (show d=dim r from rfl) ((Nat.le_add_left _ _).trans_lt large)
   rw [←pad_sq] at g
   obtain ⟨q,prime,lq,uq,tq⟩ := prime_scale (r*bound s d r) (pad s d r) t
     (by unfold bound mult pop cost;positivity) (by unfold pad;positivity) g
   rw [←mul_assoc 16] at uq tq
   let : Fact q.Prime := ⟨prime⟩
-  have h₁ : 128*log t ≤ (pop s d:ℝ)/(s^4:ℕ) := h.symm ▸ lower
-  have h₂ : (pop s d:ℝ)/(s^4:ℕ) ≤ 2^(2*d-4)*128*log t := h.symm ▸ upper
+  have h₁ : 128*r*log t ≤ (pop s d:ℝ)/(s^4:ℕ) := h.symm ▸ lower
+  have h₂ : (pop s d:ℝ)/(s^4:ℕ) ≤ 2^(2*d-4)*(128*(r:ℝ))*log t := h.symm ▸ upper
   have a := finite (ZMod q) hr ps A t lt h₁ (by rw [ZMod.card];exact (big_pad ps).trans lq)
     (by rw [ZMod.card];exact enough_points ps pr lq uq) (by rw [ZMod.card];exact uq)
   let dec (F : Type) : DecidableEq (Vert F s d) := inferInstance

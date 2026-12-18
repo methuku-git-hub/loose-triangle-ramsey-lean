@@ -14,4 +14,7 @@ name = "LooseRamsey"
 name = "Challenge"
 
 [[lean_lib]]
+name = "StatementReview"
+
+[[lean_lib]]
 name = "Solution"

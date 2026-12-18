@@ -2,17 +2,13 @@
   "challenge_module": "Challenge",
   "solution_module": "Solution",
   "theorem_names": [
-    "LooseRamsey.ramsey_upper",
+    "LooseRamsey.ramsey_bounds",
     "LooseRamsey.independence_bound",
+    "LooseRamsey.weighted_bound",
     "LooseRamsey.degree_bound",
-    "LooseRamsey.ramsey_lower",
-    "LooseRamsey.ramsey_lower_all",
-    "LooseRamsey.girth_transfer",
-    "LooseRamsey.graphs_of_large_girth",
-    "LooseRamsey.cycle_lower",
-    "LooseRamsey.cycle_independence",
-    "LooseRamsey.cycle_upper",
-    "LooseRamsey.berge_upper"
+    "LooseRamsey.selection_bound",
+    "LooseRamsey.array_bound",
+    "LooseRamsey.entropy_bound"
   ],
   "definition_names": [],
   "permitted_axioms": [

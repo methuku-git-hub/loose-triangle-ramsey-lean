@@ -1,89 +1,95 @@
 module
 
-public import LooseRamsey.Variance
+public import LooseRamsey.Averages
 
 @[expose] public section
+
 set_option autoImplicit false
 set_option linter.unusedSectionVars false
 set_option maxHeartbeats 1400000
+
+/-! # Probability of missing all centers in the first part of a line -/
+
 open Finset Real
 open scoped Classical
 noncomputable section
 namespace Higher
+namespace Chance
+variable {V J B P C : Type} [Fintype J] [DecidableEq J] [Fintype B] [Nonempty B]
+variable [Fintype P] [DecidableEq P] [Fintype C] [Nonempty C] [DecidableEq B]
 
-open Directions
-/- For a given line, assign an abscissa to every index in J by
-a random affine function. A zero slope contributes no line edges.
-Centers all use one common uniform coordinate in their fibers. -/
-variable {F J B : Type} [Field F] [Fintype F] [Fintype J] [Fintype B]
-abbrev Centers (F B : Type) := F × F × B
-def cen (l : Line F) (e : J ↪ F) (c : Centers F B) (i : J) : Point F × B :=
-  (site l (c.1 * e i + c.2.1),c.2.2)
-lemma cinj (l : Line F) (e : J ↪ F) (c : Centers F B) (a : c.1 ≠ 0)
-    {i j} (h : (cen l e c i).1 = (cen l e c j).1) : i=j := by
-  have u : c.1 * e i + c.2.1 = c.1 * e j + c.2.1 := congrArg Prod.fst h
-  exact e.injective (mul_left_cancel₀ a (add_right_cancel u))
+/-- There is at most one successful draw per class, and two successes
+above the same point would have to come from that same class. -/
+lemma center_colors (S : Finset V) (j : V → J) (b : V → B) (p : V → P)
+    (key : ∀ x y, p x = p y → j x = j y)
+    (one : ∀ x ∈ S, ∀ y ∈ S, j x = j y → b x = b y → x = y)
+    (dark : C → Prop) (g : J → B) :
+    Pr (fun u : P → C => ∀ x ∈ S, g (j x) = b x → ¬ dark (u (p x))) =
+      ∏ i, if g i ∈ (S.filter fun x => j x = i).image b then 1-Pr dark else 1 := by
+  let Y := S.filter fun x => g (j x) = b x
+  have unique : Set.InjOn j (Y : Set V) := by
+    intro x hx y hy eq
+    obtain ⟨xs,h1⟩ := mem_filter.mp hx
+    obtain ⟨ys,h2⟩ := mem_filter.mp hy
+    exact one x xs y ys eq (h1.symm.trans ((congrArg g eq).trans h2))
+  have uniq : Set.InjOn p (Y : Set V) := fun x hx y hy eq => unique hx hy (key x y eq)
+  have eq : (univ.filter fun i => g i ∈ (S.filter fun x => j x = i).image b) = Y.image j := by
+    ext i
+    simp only [Y,mem_filter,mem_image,mem_univ,true_and]
+    constructor
+    · rintro ⟨x,⟨xs,rfl⟩,h⟩
+      exact ⟨x,⟨xs,h.symm⟩,rfl⟩
+    · rintro ⟨x,⟨xs,h⟩,rfl⟩
+      exact ⟨x,⟨xs,rfl⟩,h.symm⟩
+  have ev (u : P → C) : (∀ x ∈ S, g (j x) = b x → ¬dark (u (p x))) ↔
+      ∀ v ∈ Y.image p, ¬dark (u v) := by
+    constructor
+    · rintro h v hv
+      obtain ⟨x,hx,rfl⟩ := mem_image.mp hv
+      exact h x (mem_filter.mp hx).1 (mem_filter.mp hx).2
+    · exact fun h x xs e => h _ (mem_image_of_mem p (mem_filter.mpr ⟨xs,e⟩))
+  rw [pr_congr ev,pr_box_on (Y.image p) (fun _ c => ¬dark c),prod_ite,eq,
+    prod_const,prod_const,prod_const,one_pow,mul_one,card_image_of_injOn unique,
+    card_image_of_injOn uniq,pr_compl]
 
-def clear (l : Line F) (e : J ↪ F) (c : Centers F B) (X : Finset (Point F × B)) (i : J) :=
-  c.1 ≠ 0 ∧ cen l e c i ∈ X ∧
-    ∀ j, ∀ x ∈ X, (cen l e c j).1 = x.1 → j=i
-def lucky (l : Line F) (e : J ↪ F) (X : Finset (Point F × B)) :=
-  univ.filter fun c => ∃ i, clear l e c X i
+lemma one_class (A : Finset B) (d : ℝ) :
+    av (fun x => if x ∈ A then 1-d else 1) = 1 - d * (A.card / (Fintype.card B:ℝ)) := by
+  have h : (fun x => if x ∈ A then 1-d else 1) =
+      fun x => (1:ℝ) + (-d)*(if x ∈ A then 1 else 0) := by
+    funext x; split <;> ring
+  rw [h,av_add,av_const,av_mul,av_if,pr_card]; ring
 
-theorem centers (l : Line F) (e : J ↪ F) (X : Finset (Point F × B))
-    (on : ∀ x ∈ X, On l x.1) (small : 2*(Fintype.card J * X.card+1) ≤ Fintype.card F) :
-    X.card * Fintype.card J * Fintype.card F ≤ 2*(lucky l e X).card := by
-  let A := X ×ˢ (univ : Finset J)
-  let bad (v : (Point F × B) × J) :=
-    insert (0:F) (A.image fun w => (w.1.1.1 - v.1.1.1) / (e w.2 - e v.2))
-  let ok (v : (Point F × B) × J) := univ \ bad v
-  have nA : A.card = X.card*Fintype.card J := by simp [A]
-  have size (v) : Fintype.card F ≤ 2*(ok v).card := by
-    have u : (bad v).card ≤ X.card*Fintype.card J+1 :=
-      (card_insert_le _ _).trans (Nat.add_le_add_right (card_image_le.trans nA.le) _)
-    unfold ok
-    rw [card_sdiff_of_subset (subset_univ _),card_univ]
-    rw [mul_comm (Fintype.card J)] at small
-    omega
-  let T := A.sigma ok
-  let pack (w : Σ _ : (Point F × B) × J, F) : Centers F B :=
-    (w.2,w.1.1.1.1-w.2*e w.1.2,w.1.1.2)
-  have valid (w) (hw : w ∈ T) :
-      cen l e (pack w) w.1.2 = w.1.1 ∧ clear l e (pack w) X w.1.2 := by
-    obtain ⟨h,g⟩ := mem_sigma.mp hw
-    have m := (mem_product.mp h).1
-    have b := (mem_sdiff.mp g).2
-    have a : w.2 ≠ 0 := fun he => b (mem_insert.mpr (Or.inl he))
-    have ce : cen l e (pack w) w.1.2 = w.1.1 := by
-      refine Prod.ext ?_ rfl
-      change site l (w.2 * e w.1.2 + (w.1.1.1.1-w.2*e w.1.2)) = _
-      rw [add_comm,sub_add_cancel,site_of_on (on _ m)]
-    refine ⟨ce,a,ce.symm ▸ m,?_⟩
-    intro j x hx p
-    by_contra ne
-    have eq : w.2 * e j + (w.1.1.1.1-w.2*e w.1.2) = x.1.1 := congrArg Prod.fst p
-    apply b
-    apply mem_insert_of_mem
-    apply mem_image.mpr
-    refine ⟨(x,j),mem_product.mpr ⟨hx,mem_univ _⟩,?_⟩
-    apply (div_eq_iff (sub_ne_zero.mpr (e.injective.ne ne))).mpr
-    dsimp
-    rw [←eq];ring
-  have sub : T.card ≤ (lucky l e X).card := by
-    apply card_le_card_of_injOn pack
-    · exact fun w hw => mem_filter.mpr ⟨mem_univ _,_,(valid w hw).2⟩
-    intro u hu v hv h
-    obtain ⟨a,_,b,c⟩ := valid u hu
-    obtain ⟨p,_,_,d⟩ := valid v hv
-    change pack u = pack v at h
-    rw [h] at a b
-    have j := d _ _ b rfl
-    rw [j,p] at a
-    have o : u.1=v.1 := Prod.ext a.symm j
-    have s : u.2=v.2 := congrArg Prod.fst h
-    exact Sigma.ext o (heq_of_eq s)
-  apply le_trans _ (Nat.mul_le_mul_left 2 sub)
-  unfold T
-  rw [card_sigma,mul_sum,←nA]
-  exact (by simpa using sum_le_sum (s:=A) fun v _ => size v)
+theorem center_miss [Fintype V] (S : Finset V) (j : V → J) (b : V → B) (p : V → P)
+    (key : ∀ x y, p x = p y → j x = j y)
+    (one : ∀ x ∈ S, ∀ y ∈ S, j x = j y → b x = b y → x = y)
+    (dark : C → Prop) :
+    av (fun g : J → B => Pr (fun u : P → C => ∀ x ∈ S, g (j x) = b x → ¬dark (u (p x)))) ≤
+      exp (-(Pr dark * (S.card / (Fintype.card B:ℝ)))) := by
+  let A (i : J) := (S.filter fun x => j x = i).image b
+  let f (i : J) (x : B) := if x ∈ A i then 1-Pr dark else 1
+  have eq (g : J → B) :
+      Pr (fun u : P → C => ∀ x ∈ S, g (j x) = b x → ¬dark (u (p x))) =
+        ∏ i, f i (g i) := center_colors S j b p key one dark g
+  have card (i) : (A i).card = (S.filter fun x => j x = i).card :=
+    card_image_of_injOn fun x hx y hy e => one x (mem_filter.mp hx).1 y
+      (mem_filter.mp hy).1 ((mem_filter.mp hx).2.trans (mem_filter.mp hy).2.symm) e
+  have nc (i) : 0 ≤ av (f i) := sum_nonneg fun x _ => mul_nonneg (unn _)
+    (by unfold f; split; exact sub_nonneg.mpr (pr_le dark); norm_num)
+  simp_rw [eq]
+  rw [av_prod f]
+  calc
+    _ ≤ ∏ i, exp (-(Pr dark * ((A i).card / (Fintype.card B:ℝ)))) := by
+      apply prod_le_prod₀ (fun i _ => nc i)
+      intro i _
+      rw [show av (f i) = _ from one_class (A i) (Pr dark)]
+      exact le_trans (by linarith : 1-Pr dark*((A i).card / (Fintype.card B:ℝ)) ≤
+        -(Pr dark*((A i).card / (Fintype.card B:ℝ))) + 1) (add_one_le_exp _)
+    _ = _ := by
+      simp_rw [card]
+      rw [←exp_sum,sum_neg_distrib,←mul_sum]
+      simp_rw [div_eq_mul_inv]
+      rw [←sum_mul,totals]
+end Chance
+
 end Higher
+end

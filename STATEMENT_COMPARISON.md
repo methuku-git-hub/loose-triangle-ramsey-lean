@@ -1,310 +1,45 @@
-# Comparison of the main theorems with the manuscript
+# From the manuscript to Lean
 
-This comparison was prepared by OpenAI Codex for author review. It covers
-the eleven declarations in [`Solution.lean`](Solution.lean). It records what
-they imply and how the proofs differ from the manuscript.
+This guide follows *Ramsey numbers of loose triangles versus cliques* by Ayush Basu, Abhishek Dhawan, Bowen Li and Abhishek Methuku. The supplied TeX file has SHA-256 `80d21ee882145b6007ee68d554f010b7024c50eb4738a267a44d4155f636a320`. All logarithms are natural. The formalization covers the paper's theorems, lemmas and the two claims used in their proofs. The historical discussion and results cited for context are outside its scope.
 
-The source is *Ramsey numbers of loose cycles versus cliques*, by Ayush
-Basu, Abhishek Dhawan and Abhishek Methuku, dated 16 December 2026. The
-manuscript TeX source has SHA-256
-`65aa229381815392360b1618f3add5dd299c44dff9c67b99d1883d4f2c25dabd`.
-It is not distributed with the formalisation.
+## Theorem 1.2
 
-## Statements
+A hypergraph on a finite type is a finite set of finite sets. In [the basic definitions](LooseRamsey/Structure.lean#L27), `Loose` requires three singleton pairwise intersections and an empty triple intersection. An independent set contains no edge. The predicate `Free` excludes a loose triangle.
 
-A hypergraph on a finite type `V` is a finite set of finite subsets of `V`.
-Its vertex set is the whole type, including isolated vertices. A loose
-triangle consists of three edges whose pairwise intersections each have
-size one and whose common intersection is empty. An independent set is a
-set containing no edge.
-
-| Manuscript requirement | Formal representation | Comparison |
-| --- | --- | --- |
-| Loose triangle, `eq: loose triangle def` | [`Loose` and `Free`](Challenge.lean#L24) | Each pair intersects in one vertex. An empty triple intersection forces the three intersection vertices to be distinct. With edges of size at least three, repeated edges cannot satisfy the pairwise condition. |
-| Theorem 1.2, `thm:Ramsey` | [`ramsey_upper`](Solution.lean#L21) | For fixed $r\ge3$, one $C>0$ works for all $t\ge3$. The order $n$ is chosen before the red edge family. A blue clique is an independent set of size exactly $t$. |
-| Theorems 1.3 and 3.1, `thm:main` and `thm:main2` | [`independence_bound`](Solution.lean#L31) | The edge sizes can vary from $3$ to $r$. The constant $D$ depends only on $r$. Taking cube roots gives the stated bound with $c_r=D^{-1/3}$. Lean includes $n=2$ and proves a strict inequality. |
-| Theorem 1.4, `thm:degree` | [`degree_bound`](Solution.lean#L39) | A single $a>0$ works for all real $d\ge2$. For $n>0$, the sum of the degrees is three times the number of triples. For $n=0$, the bound holds with the empty set. |
-| Theorem 10.1, `thm:lower` | [`ramsey_lower`](Solution.lean#L47) | For every sufficiently large integer $t$ the same finite 3-graph has both exclusions and has no independent $t$-set. Its order is at least $2^{-19}t^{3/2}/\sqrt{\log t}$. |
-| Theorem 11.1, `thm:all-lower` | [`ramsey_lower_all`](Solution.lean#L62) | For each $r\ge3$ there are $c_r>0$ and $t_0(r)$ such that for every integer $t\ge t_0(r)$ one $r$-graph on at least $c_r t^{3/2}/\sqrt{\log t}$ vertices has no loose triangle and no independent $t$-set. |
-| Theorem 1.6, `thm:allcycles` | [`cycle_upper`](Solution.lean#L105) | For every $r\ge3$ and $\ell\ge4$ one constant works for every $t\ge3$. A single order $n$ works for all red $r$-graphs. |
-| Theorem 1.7, `thm:cycind` | [`cycle_independence`](Solution.lean#L99) | The constant is positive and depends only on $r,\ell$. The edge sizes can vary between $3$ and $r$. The exponent is $1-1/\ell$. |
-| Nontrivial Berge cycle bound, `sec:bergeintro` | [`berge_upper`](Solution.lean#L112) | The upper bound includes $\ell=3$, with exponent $\ell/(\ell-1)$ for every $\ell\ge3$. |
-| Theorem 1.8, `thm:girth` | [`girth_transfer`](Solution.lean#L71) | The graph hypothesis is explicit. The two excluded families are handled simultaneously. |
-| Graph input preceding Corollary 1.9 | [`graphs_of_large_girth`](Solution.lean#L84) | The density is obtained with constant $1/16$ for every sufficiently large integer $N$. |
-| Corollary 1.9, `cor:lower` | [`cycle_lower`](Solution.lean#L91) | Includes the graph construction. The exponent uses real division. |
-| Stronger triangle exclusion, `eq: triangle def CM LP` | [`Strong`](Challenge.lean#L39) | If $xy,yz,zx$ lie respectively in edges $e,f,g$, one of $x,y,z$ lies in all three. Repeated edges satisfy this condition automatically. [`free_of_strong`](LooseRamsey/Bridge.lean#L24) deduces ordinary loose-triangle-freeness. |
-
-## Interpreting the Ramsey bounds
-
-[`StatementReview.lean`](StatementReview.lean) imports the proved solution.
-It assigns a Boolean color to each finite subset of `Fin n` and reads the
-color only on $r$-sets. The least order for which every coloring gives a red
-loose triangle or a blue $t$-clique is [`number r t`](StatementReview.lean#L32).
-
-* [`upper`](StatementReview.lean#L80) forms the red edge family, applies the
-  upper bound and proves that the infimum is attained.
-* [`below`](StatementReview.lean#L61) pulls a counterexample on $N$ vertices
-  back along an injection from `Fin n` for each $n\le N$. A red loose
-  triangle would map to a loose triangle, and a blue clique would map to
-  an independent set. Hence every forcing order exceeds $N$.
-* [`triples`](StatementReview.lean#L94) combines the two conclusions for
-  one common range of $t$. For some $C>0$ and all sufficiently large $t$,
-
-$$2^{-19}\frac{t^{3/2}}{\sqrt{\log t}} < R(C_3,K_t^{(3)}) \le C\frac{t^{3/2}}{\sqrt{\log t}}.$$
-
-[`all_uniformities`](StatementReview.lean#L195) applies the same restriction
-argument to Theorem 11.1. It proves that for each $r\ge3$ there exist
-$c,C>0$ and $t_0$ such that for every integer $t\ge t_0$ the least forcing
-order exists and
+In [StatementReview.lean](StatementReview.lean#L22), a coloring assigns a Boolean value to each subset of $[n]$. Only values on $r$-sets matter. A red edge has value true. The predicate `Forces r t n` requires a red loose triangle or a set of exactly $t$ vertices all of whose $r$-sets are blue. The number $R$ is the infimum of the set of forcing orders. [The main theorem](Solution.lean#L14) proves that $R$ is its least element and that
 
 $$
-c\,\frac{t^{3/2}}{\sqrt{\log t}} < R(C_3,K_t^{(r)}) \le C\,\frac{t^{3/2}}{\sqrt{\log t}}.
+c\frac{t\sqrt t}{\sqrt{\log t}} < R \le C\frac{t\sqrt t}{\sqrt{\log t}}.
 $$
 
-[`size_iff`](StatementReview.lean#L111) checks the equivalence between
-missing an independent $t$-set and having independence number less than $t$.
-[`strong_iff`](StatementReview.lean#L123) checks the distinct-edge convention.
-The [fractional-power form](StatementReview.lean#L141) of Theorem 3.1
-follows by cubing the desired inequality with $c_r=(1/D_r)^{1/3}$.
-The [incidence count](StatementReview.lean#L167) sums the vertex degrees and
-gives [Theorem 1.4](StatementReview.lean#L181) with the average written
-explicitly as this sum divided by the number of vertices.
+For each integer $r\ge 3$ the constants $c,C>0$ and the threshold are chosen before $t$. The upper bound gives a forcing order. On the lower side, `Review.below` pulls a counterexample back along any injection from $[n]$ into its vertex set. This excludes every smaller forcing order as well. [`Review.all_uniformities`](StatementReview.lean#L135) combines the two arguments.
 
-These supplementary lemmas use `Solution` and can be checked separately.
-The eleven targets in [`comparator.json`](comparator.json) do not depend on them.
+## Section 3
 
-## Upper bound
+Let $H$ be the family of original edges and $P$ the family of pairs in Lemma 3.2. For the entropy argument the minimum edge size can be two. [Available.lean](LooseRamsey/Available.lean) records the available vertices $A$, selected vertices $I$ and retained edges $C$. Every retained edge lies in $H\cup P$, is contained in $A\cup I$ and meets $A$ in at least two vertices. Every edge of $H$ contained in $A\cup I$ contains a retained edge. This last condition implies that $I$ is independent. All comparisons preserve these conditions, so one can maximize over this finite collection of triples $(A,I,C)$ without recording the history of replacements.
 
-[Compression](LooseRamsey/Structure.lean#L178) replaces edges while preserving
-the absence of loose triangles and the upper bound on the size of independent
-sets. The [count of triples](LooseRamsey/Structure.lean#L380) uses a maximal
-matching in a link in place of the edge-coloring argument.
+In [Potential.lean](LooseRamsey/Potential.lean), a vertex in $I$ has effective weight one and an omitted vertex has weight zero. On $A$ the maximum is taken over a closed cube. The entropy term is written as $w(1+\log z_v)-w\log w$, continuous at zero. Here $0<z_v\le b$ and $b=2/(aK(r-1))$ in the general inequality. Maximizing one coordinate forces $w_v=z_v e^{-D_v}>0$. Replacing the edges through an available pair bounds their total weight.
 
-In the selection proof, $A$ is the set of available vertices and $I$ is the
-disjoint set of selected vertices. Each available vertex $x$ has a positive
-weight $w_x$. A constraint $e$ has support $e\cap A$ and label $e\cap I$.
-Its weight is the product of $w_x$ over the support. Thus distinct labels on
-the same support make separate contributions to the
-[energy](LooseRamsey/Selection.lean#L31). Choosing one witness for a pair
-affects only the count in [Lemma 3.13](LooseRamsey/Local.lean#L599).
+[Addition.lean](LooseRamsey/Addition.lean) compares both outcomes for a vertex. [Removal.lean](LooseRamsey/Removal.lean) removes a selected vertex and changes the weights of its neighbors in $P$ simultaneously. A surviving edge contains at most one changed vertex. This makes the change in its product exactly linear in the changed coordinate.
 
-For Lemmas 4.4 and 4.5 the proof computes the two conditional gains in the
-potential. [`wdEnergy`](LooseRamsey/Selection.lean#L409) checks the energy
-change when a selected vertex can be removed. The
-[withdrawal estimate](LooseRamsey/Local.lean#L707) and the
-[trial estimate](LooseRamsey/Local.lean#L784) are summed in
-[`Short.stopped`](LooseRamsey/Selection.lean#L618). It applies the
-[drift inequality](LooseRamsey/Local.lean#L390) to the two sums. Only
-their combined gain has to be positive.
+For [Claim 3.3](LooseRamsey/Marking.lean#L297), Lean counts all admissible witnesses and uses ordered pairs in the double count. The error at $x$ is $a$ times `mistake`. The quantity `squareGain` is $w_v\delta_{sv}^2$, so summing it over $v$ gives $2B_s$. The statement `Fixed.marking_bound` multiplies both sides of the claim by two. Combining it with the removal estimate gives `Fixed.errors`.
 
-The proof of [`state_bound`](LooseRamsey/Selection.lean#L691) chooses a
-counterexample minimizing $2|A|+|I|$, then the number of constraints.
-Minimality bounds the gain of each branch. The positive average rules out
-an active state, and the stopping inequality rules out the remaining case.
-This proves the [size estimate](LooseRamsey/Selection.lean#L743) needed
-from Proposition 3.14. The Lean proof does not construct the full stopped
-process or establish the additional inclusion probabilities (S2) and (S3).
+[Selection.lean](LooseRamsey/Selection.lean) first proves the estimate for individual $z_v$ and $q_v$ on an arbitrary subset. [`entropy_bound`](Solution.lean#L92) takes the whole vertex set and $L=\lambda/2$. Specializing to a common scale gives the large-$L$ part of Lemma 3.2. For small $L$ the proof uses thinning. [Rounding.lean](LooseRamsey/Rounding.lean) realizes the expectation inequalities by fixing one coordinate at a time. Extending pairs of codegree at least four to triples and applying the induced-set estimate proves Theorem 3.1. Substituting $p=\tfrac12\sqrt{(\log d)/d}$ gives the stated degree bound whenever $d\ge 2$ and $3|H|\le nd$.
 
-## Lower bound for triples
+## Section 4 and Theorem 1.3
 
-[`finite_lower`](LooseRamsey/Lower.lean#L1243) uses a field of order $q$
-and replaces each point of the affine space by $b$ vertices. For $b\ge8$,
-$q\ge4b^3$ and $b\ge1024\log q$, the example has $bq^3$ vertices and no
-independent set of size $16bq^2$. Each [edge](LooseRamsey/Lower.lean#L123)
-must project to three distinct points of a single line. This restriction
-is used in the [triangle argument](LooseRamsey/Lower.lean#L192).
+[Structure.lean](LooseRamsey/Structure.lean) replaces edges by minimal expandable sets. It uses the convenient upper bound $K=(2r+1)^r$ for the remaining pair codegrees. A maximal matching gives the triple count with constant $3K$. Writing $u=\alpha(H)$, the two bounds are $3Knu$ triples and $Kn^2$ edges in total.
 
-The centers are indexed before the remaining vertices receive their classes.
-[`simultaneous`](LooseRamsey/Lower.lean#L523) uses a finite product of the
-choices for different lines, even when those lines share vertices. The
-counting argument bounds the number of candidate $m$-sets on $n$ vertices
-by $n^m$. Finally [`pick_prime`](LooseRamsey/Lower.lean#L1313) and
-[`lower_bound`](LooseRamsey/Lower.lean#L1417) pass from field orders to
-every sufficiently large $t$.
+[Upper.lean](LooseRamsey/Upper.lean) tests the common probability estimate at $p=20u/n$ under the assumption that the desired bound fails. It proves $n^2\log n<D_r u^3$ with $D_r>0$. [`Review.independence`](StatementReview.lean#L109) takes real powers to recover the exponents $2/3$ and $1/3$ for all $n\ge 2$. Edges can have any size from three to $r$.
 
-## Lower bound for every fixed uniformity
+## Section 5
 
-The proof of [Theorem 11.1](LooseRamsey/Scales.lean#L171) is unconditional.
-It uses variants of the auxiliary arguments in Section 11. The constants
-in the intermediate statements differ, so verification of this theorem
-does not by itself verify the individual lemmas as printed.
+Put $d=12r$, $M=s^d$, $h=s^4$ and $B=M^2h$. A vertex of [the array](LooseRamsey/Grid.lean) has two coordinates, each a vector in $[s]^d$ and a height in $[s^2]$. In [Lemma 5.1](Solution.lean#L70), the Boolean index chooses one axis for the entire edge. Its vectors are constant on that axis and the corresponding heights are pairwise distinct.
 
-### Edges inside a block
+[GridCount.lean](LooseRamsey/GridCount.lean) counts starts in rows and columns where excluding any $r-1$ heights leaves at least $M$ choices. Every set of at least $2(r-1)^2M^2$ vertices contains at least $M^{r+1}/(2r^r)$ allowed sets. This weaker numerical estimate suffices for the paper's sampling probability $s/M^{r-1}$. [GridTriangles.lean](LooseRamsey/GridTriangles.lean) counts possible triangles. [Alteration.lean](LooseRamsey/Alteration.lean) uses a single first-moment estimate for missed sets and triangles and deletes an edge from each triangle. [`Higher.internal`](LooseRamsey/Blocks.lean#L116) proves the bound $(2(r-1)^2+1)M^2$ and supplies the actual internal hypergraph used below.
 
-Put $d=12r+23$, $D=s^{2d}$ and $h=s^4$. A block consists of the pairs
-$(x,y)$ with $x\in\{0,\ldots,s^2-1\}^d$ and $0\le y<h$.
-The [four-prime construction](LooseRamsey/Residues.lean#L149) uses the
-same residue condition as Lemma 11.2. The proof in
-[`Blocks.lean`](LooseRamsey/Blocks.lean#L308) is deterministic.
-Join two vertices in a graph if they have already occurred together in
-a chosen edge. No two vertices of the next edge may have a common neighbor
-in this graph. This prevents the last edge of a loose triangle.
+[Arrangement.lean](LooseRamsey/Arrangement.lean) treats the lines and the integer labels with two sums of squares. [Fibers.lean](LooseRamsey/Fibers.lean) puts $h$ copies of the array over each point, chooses a color per point on a line and translates each copy within a finite box containing all required shifts. It proves the exclusion of triangles involving internal and external edges. The fiber has size $F=Bh$ and each line has $J=BM^2$ possible center indices.
 
-Let $L=s^6$ and $R=s^{10}L^r$. The proof only uses vertices whose current
-graph degree plus $r$ is at most $R$. The degree budget and the four
-residue partitions allow successive choices of the $r$ vertices. Double
-counting gives an edge contained in at least a fraction $L^{-r}$ of the
-remaining independent sets of size at least $(r^4+10)D$. After at most
-$2DhL^r$ steps there are none. The
-[exponent check](LooseRamsey/LineCount.lean#L11) for the paper's random
-deletion argument is separate from this construction.
+[Chance.lean](LooseRamsey/Chance.lean) and [Averages.lean](LooseRamsey/Averages.lean) evaluate finite product probabilities. Each center index has $\lfloor q/J\rfloor+1$ slots, with unused slots producing no center. The total number of slots is at most $2q$. [Centers.lean](LooseRamsey/Centers.lean) and [Colors.lean](LooseRamsey/Colors.lean) bound the chances of finding a center and completing the edge. For a set respecting the bound in each fiber, [Claim 5.2](LooseRamsey/LineTest.lean#L171) gives the probability bound $\exp(-Jk/(8rqF))$ when $k$ vertices lie above the line and $k$ exceeds the specified threshold.
 
-### The choice on one line
-
-[`Labels.lean`](LooseRamsey/Labels.lean) uses a slightly larger box of
-translations. Write $\gamma=(r-1)(r+1)^d(rd+2)$, so that there are
-$\gamma Dh$ possible choices of a part and a translation. The proof
-uses $K=(2r\gamma+r^4+10)Dh$. A fiber has $B=Dh^2$ vertices, and there
-are $M=D^2h$ indices for centers. The
-[triangle argument](LooseRamsey/Arrangement.lean#L420) checks the
-compatibility of the internal edges and the line edges.
-
-The [center count](LooseRamsey/Centers.lean#L33) uses an injection $e$ of
-the indices into the field. On each line the abscissa of center $j$ is
-$ae(j)+b$ for uniform field elements $a,b$. All centers on this line
-use one common uniform coordinate in their respective fibers. A draw
-with $a=0$ gives no line edges. For each prescribed vertex of an $8rK$-set
-and each index, at least half the slopes are usable when
-$q\ge2(8rKM+1)$. Each usable choice determines the intercept and the
-fiber coordinate, and the counted draws are disjoint.
-
-With the centers fixed, disjoint groups of blocks supply the $r-1$
-required labels. The larger value of $K$ makes the failure probability
-for each group at most $1/(2r)$. The
-[one-line estimate](LooseRamsey/LineTest.lean#L150) follows by counting
-the joint choices. The proof uses independence between blocks and between
-lines. Vertices in a common block on a given line share a translation.
-
-### From lines to the Ramsey bound
-
-The [variance proof](LooseRamsey/Variance.lean#L143) uses commuting
-averages along the directions. Averaging a function of mean zero in three
-distinct directions gives zero because the directions form a basis.
-This yields the same bound as the Fourier argument in the paper.
-The [finite construction](LooseRamsey/Construction.lean#L21) combines
-the line counts and the union bound. The
-[choice of scales](LooseRamsey/Scales.lean#L171) supplies a prime and
-integer parameters for each sufficiently large $t$, preserving the
-factor $1/\sqrt{\log t}$. The stronger exclusion in Theorem 10.1 remains
-a separate assertion for triples.
-
-## Longer cycles
-
-### Meaning of the statements
-
-[The cycle predicate](Challenge.lean#L99) uses the selected edges as
-vertices of an auxiliary directed graph. Each of the $\ell$ distinct
-junctions gives one arc between distinct edges containing it. Taking
-a singleton and its complement in the directed cut condition shows
-that each edge has at least one outgoing and one incoming arc. Since
-there are $\ell$ edges and $\ell$ arcs, both degrees equal one.
-The cut condition puts all edges on a single cycle. Conversely,
-orienting a cyclic ordering gives these data and satisfies every cut.
-For a loose cycle, every intersection must be accounted for by a junction
-of the two edges. For $\ell\ge 3$ no two arcs can then have the same
-unordered ends. A nontrivial Berge cycle requires an empty common
-intersection. [The implication](LooseRamsey/Cycles.lean#L40) is proved in Lean.
-
-For graphs, [the girth condition](Challenge.lean#L119) rules out a
-nonempty set of at most $2\ell$ vertices with induced minimum degree
-at least two. A cycle of length at most $2\ell$ would be such a set.
-Conversely, in such a set a walk that never immediately reverses an edge
-must repeat a vertex. Its shortest repeated segment yields a cycle.
-[Walk.lean](LooseRamsey/Walk.lean) makes this argument precise.
-
-The lower bounds give an $r$-graph on $N$ vertices with no forbidden
-cycle and no independent $t$-set. Coloring exactly its edges red gives a
-counterexample on $N$ vertices, and restricting to any smaller order
-preserves both exclusions.
-
-### Transfer and graph construction
-
-The graph hypothesis of Theorem 1.8 counts edges by half the sum of degrees.
-[Split.lean](LooseRamsey/Split.lean) normalizes the degrees of a bipartite
-incidence relation. [StarGirth.lean](LooseRamsey/StarGirth.lean) shows
-that a nontrivial Berge cycle in the stars would give a set of at most
-$2\ell$ graph vertices inducing minimum degree two. The probability and
-parameter estimates in [StarCount.lean](LooseRamsey/StarCount.lean) and
-[StarScale.lean](LooseRamsey/StarScale.lean) give the claimed power
-$1/(1-\gamma)$ for every sufficiently large integer $t$.
-
-The manuscript invokes the construction of Lazebnik, Ustimenko and Woldar.
-The formalisation proves the needed graph bound directly. Put
-$k=\lfloor\ell/2\rfloor$ and $u=\lceil\ell/2\rceil$. Each edge comes from
-a polynomial matrix of determinant one with rows $(A,B)$ and $(XC,D)$,
-where $A(0)=D(0)=1$. Retain $A,D$ modulo $X^{k+1}$, $B$ modulo $X^u$
-and $C$ modulo $X^k$. The determinant determines the retained part of $D$.
-Normalizing one of the two off-diagonal constants leaves $2k+u-1$ free
-coordinates per vertex. Each vertex has at least $q$ neighbors over
-the field of order $q$.
-
-A cycle of length $2m$ yields $m$ pairs of nonzero elementary row
-operations. For their product $M$, [Word.lean](LooseRamsey/Word.lean)
-proves that the polynomial $\mathrm{tr}(M)-2$ has degree $m$.
-Returning to the original edge forces $X^{k+u+1}$ to divide it,
-by $\mathrm{tr}(M)-2=-\det(M-I)$. This rules out $m\le\ell$.
-[Orbit.lean](LooseRamsey/Orbit.lean) verifies the passage from a walk
-to these operations, including the choice of starting side.
-
-Let $a=2k+u-1=\lceil3(\ell-1)/2\rceil$. For every sufficiently large $N$,
-[DenseGirth.lean](LooseRamsey/DenseGirth.lean) chooses a prime
-$N^{1/a}/4\le q\le N^{1/a}/2$. Each copy uses at most $2q^a$ vertices.
-Packing whole copies leaves at least half of the $N$ vertices of degree
-at least $q$, giving at least $N^{1+1/a}/16$ edges. Substituting
-$\gamma=1/a$ in the transfer proves Corollary 1.9.
-
-### Upper bounds for loose cycles and nontrivial Berge cycles
-
-The edges may have any sizes from $3$ to $r$ in the independent-set
-theorem. [The reduction](LooseRamsey/ReduceCycle.lean) keeps minimal
-sets that can be extended to edges while avoiding a bounded set of
-other vertices. It bounds the codegrees of triples and of the pairs
-that are absent from the auxiliary graph. [Lifting a path and closing
-it](LooseRamsey/Close.lean) rules out the relevant cycles.
-
-The main change to the proof of the selection lemma is the order in
-which the steps are chosen. A step is an edge with a specified start.
-Its other vertices are called outside vertices. For a positive integer
-$b$, a block of starts is either covered by lists with bounded total cost
-or supplies enough steps to extend the layer. A listed set $T$ costs
-$b^{-|T|}$. For each start, [the local argument](LooseRamsey/Batches.lean)
-takes a maximal family, with a cap of $b^2$ on the number of steps using
-a given outside vertex. The target at one start is a constant times
-$b^2$ for ordinary steps and a constant times $b^3$ for matched steps.
-
-When inserting a step, a previously used outside vertex must be eligible
-to repeat on at least one of the two steps. At a failed insertion the
-proof counts saturated vertices, light pairs, triples through two used
-vertices in large edges, and triangles in the auxiliary graph through
-the start. For the triangles, a path of length $\ell-2$ among neighbours
-of the start would close to a cycle through it. This bounds the number
-of such triangles by a constant times the number of used neighbours.
-
-The [global choice](LooseRamsey/Batches.lean) takes whole families at
-distinct starts and forbids reusing an outside pair across starts.
-If too few steps are chosen, at least half of the starts remain. A list
-of the used pairs and the local lists at these remaining starts gives
-[the cover](LooseRamsey/SelectionCosts.lean). Otherwise a common case
-is retained. A colouring of the vertices records their positions,
-the possible terminals, and eligibility to repeat. On retained steps
-a repeated vertex is eligible on both steps. This gives the properties
-needed later in the proof without the second sampling of steps in
-the manuscript. The constants depend only on $r$ and $\ell$.
-
-[The history of a layer](LooseRamsey/History.lean) records the paths
-to its terminals and the lengths forbidden between pairs of terminals.
-The [detour argument](LooseRamsey/Detours.lean) and
-[pruning](LooseRamsey/Pruning.lean) control the patterns of agreement
-on these paths. [The count of distinct terminals](LooseRamsey/Terminals.lean)
-and [the extension argument](LooseRamsey/Extension.lean) allow the layer
-to grow by a factor of at least $2b^2$ whenever a cover has not been found.
-[The final induction](LooseRamsey/UpperCycles.lean) proves the hypotheses
-of [the layer count](LooseRamsey/LayerCount.lean) and yields
-$\alpha(H)\ge c_{r,\ell} n^{1-1/\ell}$. Choosing an integer order
-large enough to force $t$ independent vertices gives Theorem 1.6.
-
-For $\ell\ge4$ the implication from a loose cycle to a nontrivial
-Berge cycle gives the same upper bound for the latter family.
-[The length-three argument](LooseRamsey/Berge.lean) uses the three
-intersection vertices of a loose triangle as junctions and bounds
-$1/\sqrt{\log t}$ by $1/\sqrt{\log 3}$ for $t\ge3$.
+[Construction.lean](LooseRamsey/Construction.lean) sums the incidences on these lines, multiplies the line estimates, and takes a union bound over all sets of the target size $m$. [Scales.lean](LooseRamsey/Scales.lean) chooses $s$ from $s^{2d-4}\ge128r\log t$ and uses Bertrand's postulate to find a prime field order $q$ with $m\le t\le8m$. This supplies a counterexample for every sufficiently large integer $t$. The construction uses $J/F=B^3/F^2=s^{2d-4}$, as in the paper.
